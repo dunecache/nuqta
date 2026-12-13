@@ -7,6 +7,10 @@ if (!databaseUrl) {
   throw new Error("DATABASE_URL is required");
 }
 
+if (!process.env.BETTER_AUTH_SECRET) {
+  throw new Error("BETTER_AUTH_SECRET is required");
+}
+
 const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsPostgresqlPool?: Pool;
 };
