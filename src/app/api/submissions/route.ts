@@ -1,72 +1,202 @@
-import { NextResponse } from "next/server";
+import { z } from "zod";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { assessments, notifications, submissions } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { assessments, students, submissions } from "@/db/schema";
+import {
+  HttpError,
+  errorResponse,
+  getApprovedEnrollment,
+  getEnrollmentForUser,
+  getOwnedClass,
+  requireRole,
+  requireUser,
+} from "@/lib/guards";
+import { notifyUsers } from "@/lib/notify";
+import { validatePhotoData } from "@/lib/photo";
+import { canStudentSubmit } from "@/lib/rules";
 
+export const dynamic = "force-dynamic";
+
+const postBody = z.object({
+  assessmentId: z.string().uuid(),
+  value: z.number(),
+  photoData: z.unknown(),
+});
+
+const patchBody = z.object({
+  id: z.string().uuid(),
+  action: z.enum(["verify", "dispute", "absent", "clear"]),
+});
+
+/** Student submits a mark with mandatory photo proof → pending. */
 export async function POST(req: Request) {
-  const b = await req.json().catch(() => ({}));
-  const { assessmentId, studentId, value, photoData } = b;
-  if (!assessmentId || !studentId) return NextResponse.json({ error: "missing ids" }, { status: 400 });
-  const aRows = await db.select().from(assessments).where(eq(assessments.id, assessmentId)).limit(1);
-  const assess = aRows[0];
-  if (!assess) return NextResponse.json({ error: "assessment not found" }, { status: 404 });
-  const max = Number(assess.maxScore);
-  const v = Number(value);
-  if (!Number.isFinite(v) || v < 0 || v > max) return NextResponse.json({ error: `Mark must be between 0 and ${max}` }, { status: 400 });
+  try {
+    const user = await requireUser();
+    requireRole(user, "student");
+    const enrollment = await getApprovedEnrollment(user.id);
+    const body = postBody.parse(await req.json());
 
-  const existing = await db.select().from(submissions);
-  const found = existing.find((s) => s.assessmentId === assessmentId && s.studentId === studentId);
+    const photo = validatePhotoData(body.photoData);
+    if (!photo) throw new HttpError(400, "Photo proof is required (jpeg/png/webp image)");
 
-  const photo = typeof photoData === "string" && photoData.startsWith("data:image") ? photoData.slice(0, 900_000) : found?.photoData ?? null;
-
-  if (found) {
-    await db
-      .update(submissions)
-      .set({ typedValue: String(v), photoData: photo, status: "pending", note: "", updatedAt: new Date() })
-      .where(eq(submissions.id, found.id));
-  } else {
-    await db.insert(submissions).values({ assessmentId, studentId, typedValue: String(v), photoData: photo, status: "pending" });
-  }
-  return NextResponse.json({ ok: true, status: "pending" });
-}
-
-export async function PATCH(req: Request) {
-  const b = await req.json().catch(() => ({}));
-  const { id, action } = b as { id: string; action: string };
-  if (!id || !action) return NextResponse.json({ error: "missing" }, { status: 400 });
-  const rows = await db.select().from(submissions).where(eq(submissions.id, id)).limit(1);
-  const sub = rows[0];
-  if (!sub) return NextResponse.json({ error: "not found" }, { status: 404 });
-
-  if (action === "verify") {
-    await db.update(submissions).set({ status: "verified", updatedAt: new Date() }).where(eq(submissions.id, id));
-  } else if (action === "dispute") {
-    await db.update(submissions).set({ status: "disputed", typedValue: null, photoData: null, updatedAt: new Date() }).where(eq(submissions.id, id));
-    const aRows = await db.select().from(assessments).where(eq(assessments.id, sub.assessmentId)).limit(1);
-    if (aRows[0]) {
-      await db.insert(notifications).values({
-        classId: aRows[0].classId,
-        studentId: sub.studentId,
-        title: `${aRows[0].name} was not accepted`,
-        body: "Your teacher could not read the photo. Please scan it again.",
-        kind: "disputed",
-      });
+    const aRows = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, body.assessmentId))
+      .limit(1);
+    const assess = aRows[0];
+    if (!assess) throw new HttpError(404, "Assessment not found");
+    if (assess.classId !== enrollment.classId) {
+      throw new HttpError(403, "Assessment is not in your class");
     }
-  } else if (action === "absent") {
-    await db.update(submissions).set({ status: "absent", typedValue: null, photoData: null, updatedAt: new Date() }).where(eq(submissions.id, id));
-  } else if (action === "clear") {
-    await db.update(submissions).set({ status: "missing", typedValue: null, photoData: null, updatedAt: new Date() }).where(eq(submissions.id, id));
-  } else {
-    return NextResponse.json({ error: "unknown action" }, { status: 400 });
+
+    const max = Number(assess.maxScore);
+    if (!Number.isFinite(body.value) || body.value < 0 || body.value > max) {
+      throw new HttpError(400, `Mark must be between 0 and ${max}`);
+    }
+
+    const existing = await db
+      .select({ status: submissions.status })
+      .from(submissions)
+      .where(
+        and(
+          eq(submissions.assessmentId, body.assessmentId),
+          eq(submissions.studentId, enrollment.id)
+        )
+      )
+      .limit(1);
+    if (!canStudentSubmit(existing[0]?.status ?? null)) {
+      throw new HttpError(409, "This mark can no longer be changed");
+    }
+
+    await db
+      .insert(submissions)
+      .values({
+        assessmentId: body.assessmentId,
+        studentId: enrollment.id,
+        typedValue: String(body.value),
+        photoData: photo,
+        status: "pending",
+        note: "",
+      })
+      .onConflictDoUpdate({
+        target: [submissions.assessmentId, submissions.studentId],
+        set: {
+          typedValue: String(body.value),
+          photoData: photo,
+          status: "pending",
+          note: "",
+          updatedAt: new Date(),
+        },
+      });
+    return Response.json({ ok: true, status: "pending" });
+  } catch (e) {
+    return errorResponse(e);
   }
-  return NextResponse.json({ ok: true });
 }
 
+/** Teacher verifies/disputes/marks absent/clears a submission in their class. */
+export async function PATCH(req: Request) {
+  try {
+    const user = await requireUser();
+    requireRole(user, "teacher");
+    const cls = await getOwnedClass(user);
+    const { id, action } = patchBody.parse(await req.json());
+
+    const rows = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, id))
+      .limit(1);
+    const sub = rows[0];
+    if (!sub) throw new HttpError(404, "Submission not found");
+
+    const aRows = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, sub.assessmentId))
+      .limit(1);
+    const assess = aRows[0];
+    if (!assess || assess.classId !== cls.id) {
+      throw new HttpError(403, "Submission is not in your class");
+    }
+
+    if (action === "verify") {
+      await db
+        .update(submissions)
+        .set({ status: "verified", updatedAt: new Date() })
+        .where(eq(submissions.id, id));
+    } else if (action === "dispute") {
+      await db
+        .update(submissions)
+        .set({ status: "disputed", typedValue: null, photoData: null, updatedAt: new Date() })
+        .where(eq(submissions.id, id));
+      const sRows = await db
+        .select({ userId: students.userId })
+        .from(students)
+        .where(eq(students.id, sub.studentId))
+        .limit(1);
+      if (sRows[0]) {
+        await notifyUsers([
+          {
+            userId: sRows[0].userId,
+            classId: cls.id,
+            studentId: sub.studentId,
+            title: `${assess.name} was not accepted`,
+            body: "Your teacher could not read the photo. Please scan it again.",
+            kind: "disputed",
+          },
+        ]);
+      }
+    } else if (action === "absent") {
+      await db
+        .update(submissions)
+        .set({ status: "absent", typedValue: null, photoData: null, updatedAt: new Date() })
+        .where(eq(submissions.id, id));
+    } else {
+      await db
+        .update(submissions)
+        .set({ status: "missing", typedValue: null, photoData: null, updatedAt: new Date() })
+        .where(eq(submissions.id, id));
+    }
+    return Response.json({ ok: true });
+  } catch (e) {
+    return errorResponse(e);
+  }
+}
+
+/** Fetch one submission: class owner or the submitting student only. */
 export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const id = searchParams.get("id") || "";
-  if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
-  const rows = await db.select().from(submissions).where(eq(submissions.id, id)).limit(1);
-  if (!rows[0]) return NextResponse.json({ error: "not found" }, { status: 404 });
-  return NextResponse.json({ submission: rows[0] });
+  try {
+    const user = await requireUser();
+    const id = new URL(req.url).searchParams.get("id") || "";
+    if (!id) throw new HttpError(400, "id required");
+    const rows = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, id))
+      .limit(1);
+    const sub = rows[0];
+    if (!sub) throw new HttpError(404, "Submission not found");
+
+    if (user.role === "teacher") {
+      const cls = await getOwnedClass(user);
+      const aRows = await db
+        .select({ classId: assessments.classId })
+        .from(assessments)
+        .where(eq(assessments.id, sub.assessmentId))
+        .limit(1);
+      if (!aRows[0] || aRows[0].classId !== cls.id) {
+        throw new HttpError(403, "Submission is not in your class");
+      }
+    } else {
+      const enrollment = await getEnrollmentForUser(user.id);
+      if (!enrollment || enrollment.id !== sub.studentId) {
+        throw new HttpError(403, "Not your submission");
+      }
+    }
+    return Response.json({ submission: sub });
+  } catch (e) {
+    return errorResponse(e);
+  }
 }

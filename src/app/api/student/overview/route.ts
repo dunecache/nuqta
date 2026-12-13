@@ -1,73 +1,106 @@
-import { NextResponse } from "next/server";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assessments, classes, modules, notifications, students, submissions } from "@/db/schema";
-import { eq, or, isNull, desc, and } from "drizzle-orm";
+import {
+  assessments,
+  modules,
+  notifications,
+  submissions,
+} from "@/db/schema";
+import {
+  HttpError,
+  errorResponse,
+  getApprovedEnrollment,
+  getTheClass,
+  requireRole,
+  requireUser,
+} from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const studentId = searchParams.get("studentId") || "";
-  if (!studentId) return NextResponse.json({ error: "studentId required" }, { status: 400 });
+/** Session-scoped student overview. Approved enrollment required. */
+export async function GET() {
+  try {
+    const user = await requireUser();
+    requireRole(user, "student");
+    const enrollment = await getApprovedEnrollment(user.id);
+    const cls = await getTheClass();
+    if (enrollment.classId !== cls.id) throw new HttpError(403, "Not enrolled in this class");
 
-  const sRows = await db.select().from(students).where(eq(students.id, studentId)).limit(1);
-  const student = sRows[0];
-  if (!student) return NextResponse.json({ error: "student not found" }, { status: 404 });
+    const mods = await db
+      .select()
+      .from(modules)
+      .where(eq(modules.classId, cls.id));
+    const ass = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.classId, cls.id))
+      .orderBy(assessments.createdAt);
 
-  const cRows = await db.select().from(classes).where(eq(classes.id, student.classId)).limit(1);
-  const cls = cRows[0];
-  const mods = await db.select().from(modules).where(eq(modules.classId, cls.id));
-  const ass = await db.select().from(assessments).where(eq(assessments.classId, cls.id));
+    const mySubs = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.studentId, enrollment.id));
+    const myMap: Record<
+      string,
+      { status: string; value: number | null; photo: boolean; updatedAt: string }
+    > = {};
+    for (const s of mySubs) {
+      myMap[s.assessmentId] = {
+        status: s.status,
+        value: s.typedValue != null ? Number(s.typedValue) : null,
+        photo: !!s.photoData,
+        updatedAt: String(s.updatedAt),
+      };
+    }
 
-  const mySubs = await db.select().from(submissions).where(eq(submissions.studentId, student.id));
-  const myMap: Record<string, { status: string; value: number | null; photo: boolean; updatedAt: string }> = {};
-  for (const s of mySubs) {
-    myMap[s.assessmentId] = {
-      status: s.status,
-      value: s.typedValue != null ? Number(s.typedValue) : null,
-      photo: !!s.photoData,
-      updatedAt: String(s.updatedAt),
-    };
+    // Anonymous class averages (verified only) via SQL aggregate, class-scoped.
+    const avgByAssess: Record<string, { avg: number | null; verified: number; total: number }> = {};
+    for (const a of ass) {
+      avgByAssess[a.id] = { avg: null, verified: 0, total: 0 };
+    }
+    if (ass.length) {
+      const aggRows = await db
+        .select({
+          assessmentId: submissions.assessmentId,
+          avg: sql<number | null>`avg(case when ${submissions.status} = 'verified' then ${submissions.typedValue} end)`,
+          verified: sql<number>`count(*) filter (where ${submissions.status} in ('verified', 'pending'))`,
+          total: sql<number>`count(*) filter (where ${submissions.status} <> 'absent')`,
+        })
+        .from(submissions)
+        .where(inArray(submissions.assessmentId, ass.map((a) => a.id)))
+        .groupBy(submissions.assessmentId);
+      for (const r of aggRows) {
+        avgByAssess[r.assessmentId] = {
+          avg: r.avg != null ? Number(r.avg) : null,
+          verified: Number(r.verified),
+          total: Number(r.total),
+        };
+      }
+    }
+
+    const notifs = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.recipientUserId, user.id))
+      .orderBy(desc(notifications.createdAt))
+      .limit(20);
+
+    const todo = ass.filter((a) => {
+      const m = myMap[a.id];
+      return !m || m.status === "missing" || m.status === "disputed";
+    });
+
+    return Response.json({
+      class: cls,
+      student: { id: enrollment.id, name: enrollment.name, email: enrollment.email },
+      modules: mods,
+      assessments: ass,
+      mySubs: myMap,
+      averages: avgByAssess,
+      notifications: notifs,
+      todo,
+    });
+  } catch (e) {
+    return errorResponse(e);
   }
-
-  // anonymous class averages (verified only), no names
-  const allSubs = await db.select().from(submissions);
-  const avgByAssess: Record<string, { avg: number | null; verified: number; total: number }> = {};
-  for (const a of ass) {
-    const rel = allSubs.filter((s) => s.assessmentId === a.id);
-    const vs = rel.filter((s) => s.status === "verified" && s.typedValue != null).map((s) => Number(s.typedValue));
-    avgByAssess[a.id] = {
-      avg: vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : null,
-      verified: rel.filter((s) => s.status === "verified" || s.status === "pending").length,
-      total: rel.filter((s) => s.status !== "absent").length || rel.length,
-    };
-  }
-
-  const notifs = await db
-    .select()
-    .from(notifications)
-    .where(
-      and(
-        eq(notifications.classId, cls.id),
-        or(eq(notifications.studentId, student.id), isNull(notifications.studentId))
-      )
-    )
-    .orderBy(desc(notifications.createdAt))
-    .limit(20);
-
-  const todo = ass.filter((a) => {
-    const m = myMap[a.id];
-    return !m || m.status === "missing" || m.status === "disputed";
-  });
-
-  return NextResponse.json({
-    class: cls,
-    student,
-    modules: mods,
-    assessments: ass,
-    mySubs: myMap,
-    averages: avgByAssess,
-    notifications: notifs,
-    todo,
-  });
 }

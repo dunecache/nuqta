@@ -1,83 +1,118 @@
-import { NextResponse } from "next/server";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { assessments, classes, modules, reminderLogs, students, submissions } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import {
+  assessments,
+  modules,
+  reminderLogs,
+  students,
+  submissions,
+} from "@/db/schema";
+import {
+  errorResponse,
+  getOwnedClass,
+  requireRole,
+  requireUser,
+} from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const classId = searchParams.get("classId") || "";
-  if (!classId) return NextResponse.json({ error: "classId required" }, { status: 400 });
+/** Owner-only live board; all queries scoped to the single class. */
+export async function GET() {
+  try {
+    const user = await requireUser();
+    requireRole(user, "teacher");
+    const cls = await getOwnedClass(user);
 
-  const cRows = await db.select().from(classes).where(eq(classes.id, classId)).limit(1);
-  if (!cRows[0]) return NextResponse.json({ error: "class not found" }, { status: 404 });
+    const mods = await db
+      .select()
+      .from(modules)
+      .where(eq(modules.classId, cls.id));
+    const approved = await db
+      .select({ id: students.id, name: students.name, email: students.email, userId: students.userId })
+      .from(students)
+      .where(and(eq(students.classId, cls.id), eq(students.approvalStatus, "approved")));
+    const pendingEnrollments = await db
+      .select({ id: students.id, name: students.name, email: students.email, createdAt: students.createdAt })
+      .from(students)
+      .where(and(eq(students.classId, cls.id), eq(students.approvalStatus, "pending")))
+      .orderBy(students.createdAt);
+    const ass = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.classId, cls.id))
+      .orderBy(assessments.createdAt);
 
-  const mods = await db.select().from(modules).where(eq(modules.classId, classId));
-  const studs = await db.select().from(students).where(eq(students.classId, classId));
-  const ass = await db.select().from(assessments).where(eq(assessments.classId, classId));
-  const subs = await db.select().from(submissions);
-  const relAssessIds = new Set(ass.map((a) => a.id));
-  const relSubs = subs.filter((s) => relAssessIds.has(s.assessmentId));
+    const relSubs = ass.length
+      ? await db
+          .select()
+          .from(submissions)
+          .where(inArray(submissions.assessmentId, ass.map((a) => a.id)))
+      : [];
 
-  const grid: Record<string, { status: string; value: number | null; hasPhoto: boolean; id: string; updatedAt: string }> = {};
-  for (const s of relSubs) {
-    grid[`${s.assessmentId}:${s.studentId}`] = {
-      status: s.status,
-      value: s.typedValue != null ? Number(s.typedValue) : null,
-      hasPhoto: !!s.photoData,
-      id: s.id,
-      updatedAt: String(s.updatedAt),
-    };
+    const grid: Record<string, { status: string; value: number | null; hasPhoto: boolean; id: string; updatedAt: string }> = {};
+    for (const s of relSubs) {
+      grid[`${s.assessmentId}:${s.studentId}`] = {
+        status: s.status,
+        value: s.typedValue != null ? Number(s.typedValue) : null,
+        hasPhoto: !!s.photoData,
+        id: s.id,
+        updatedAt: String(s.updatedAt),
+      };
+    }
+
+    const stats = ass.map((a) => {
+      const rel = relSubs.filter((s) => s.assessmentId === a.id);
+      const expected = rel.filter((s) => s.status !== "absent").length || rel.length;
+      const done = rel.filter((s) => s.status === "verified" || s.status === "pending").length;
+      const vs = rel
+        .filter((s) => s.status === "verified" && s.typedValue != null)
+        .map((s) => Number(s.typedValue));
+      const ageDays = Math.floor((Date.now() - new Date(a.createdAt).getTime()) / 86400000);
+      return {
+        id: a.id,
+        done,
+        expected,
+        avg: vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : null,
+        pending: rel.filter((s) => s.status === "pending").length,
+        missing: rel.filter((s) => s.status === "missing" || s.status === "disputed").length,
+        ageDays,
+        autoDue: ageDays >= 2,
+      };
+    });
+
+    const pendingQueue = relSubs
+      .filter((s) => s.status === "pending")
+      .sort((x, y) => +new Date(x.updatedAt) - +new Date(y.updatedAt))
+      .map((s) => ({
+        id: s.id,
+        assessmentId: s.assessmentId,
+        studentId: s.studentId,
+        value: s.typedValue != null ? Number(s.typedValue) : null,
+        photo: s.photoData,
+        updatedAt: s.updatedAt,
+        studentName: approved.find((x) => x.id === s.studentId)?.name ?? "?",
+        assessment: ass.find((x) => x.id === s.assessmentId),
+      }));
+
+    const logs = await db
+      .select()
+      .from(reminderLogs)
+      .where(eq(reminderLogs.classId, cls.id))
+      .orderBy(desc(reminderLogs.createdAt))
+      .limit(10);
+
+    return Response.json({
+      class: cls,
+      modules: mods,
+      students: approved,
+      pendingEnrollments,
+      assessments: ass,
+      grid,
+      stats,
+      pendingQueue,
+      logs,
+    });
+  } catch (e) {
+    return errorResponse(e);
   }
-
-  const stats = ass.map((a) => {
-    const rel = relSubs.filter((s) => s.assessmentId === a.id);
-    const expected = rel.filter((s) => s.status !== "absent").length || rel.length;
-    const done = rel.filter((s) => s.status === "verified" || s.status === "pending").length;
-    const vs = rel.filter((s) => s.status === "verified" && s.typedValue != null).map((s) => Number(s.typedValue));
-    const ageDays = Math.floor((Date.now() - new Date(a.createdAt).getTime()) / 86400000);
-    return {
-      id: a.id,
-      done,
-      expected,
-      avg: vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : null,
-      pending: rel.filter((s) => s.status === "pending").length,
-      missing: rel.filter((s) => s.status === "missing" || s.status === "disputed").length,
-      ageDays,
-      autoDue: ageDays >= 2,
-    };
-  });
-
-  const pendingQueue = relSubs
-    .filter((s) => s.status === "pending")
-    .sort((a, b) => +new Date(a.updatedAt) - +new Date(b.updatedAt))
-    .map((s) => ({
-      id: s.id,
-      assessmentId: s.assessmentId,
-      studentId: s.studentId,
-      value: s.typedValue != null ? Number(s.typedValue) : null,
-      photo: s.photoData,
-      updatedAt: s.updatedAt,
-      studentName: studs.find((x) => x.id === s.studentId)?.name ?? "?",
-      assessment: ass.find((x) => x.id === s.assessmentId),
-    }));
-
-  const logs = await db
-    .select()
-    .from(reminderLogs)
-    .where(eq(reminderLogs.classId, classId))
-    .orderBy(desc(reminderLogs.createdAt))
-    .limit(10);
-
-  return NextResponse.json({
-    class: cRows[0],
-    modules: mods,
-    students: studs,
-    assessments: ass,
-    grid,
-    stats,
-    pendingQueue,
-    logs,
-  });
 }
