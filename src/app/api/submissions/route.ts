@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { assessments, notifications, submissions } from "@/db/schema";
-import { ensureSeed } from "@/lib/seed";
 import { eq } from "drizzle-orm";
 
 export async function POST(req: Request) {
-  await ensureSeed();
   const b = await req.json().catch(() => ({}));
   const { assessmentId, studentId, value, photoData } = b;
   if (!assessmentId || !studentId) return NextResponse.json({ error: "missing ids" }, { status: 400 });
@@ -33,7 +31,6 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  await ensureSeed();
   const b = await req.json().catch(() => ({}));
   const { id, action } = b as { id: string; action: string };
   if (!id || !action) return NextResponse.json({ error: "missing" }, { status: 400 });
@@ -66,7 +63,6 @@ export async function PATCH(req: Request) {
 }
 
 export async function GET(req: Request) {
-  await ensureSeed();
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id") || "";
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { ZodError } from "zod";
 import { db } from "@/db";
 import { classes, students } from "@/db/schema";
 import { auth } from "@/lib/auth";
@@ -21,6 +22,9 @@ export class HttpError extends Error {
 export function errorResponse(e: unknown): Response {
   if (e instanceof HttpError) {
     return Response.json({ error: e.message }, { status: e.status });
+  }
+  if (e instanceof ZodError) {
+    return Response.json({ error: e.issues[0]?.message ?? "Invalid input" }, { status: 400 });
   }
   console.error(e);
   return Response.json({ error: "Internal error" }, { status: 500 });

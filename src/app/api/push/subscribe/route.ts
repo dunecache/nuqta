@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { pushSubscriptions } from "@/db/schema";
-import { ensureSeed } from "@/lib/seed";
 
 export async function POST(req: Request) {
-  await ensureSeed();
   const b = await req.json().catch(() => ({}));
   const { endpoint, p256dh, auth, studentId } = b;
   if (!endpoint) return NextResponse.json({ error: "endpoint required" }, { status: 400 });

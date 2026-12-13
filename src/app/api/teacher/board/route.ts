@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { assessments, classes, modules, reminderLogs, students, submissions } from "@/db/schema";
-import { ensureSeed } from "@/lib/seed";
 import { eq, desc } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  await ensureSeed();
   const { searchParams } = new URL(req.url);
   const classId = searchParams.get("classId") || "";
   if (!classId) return NextResponse.json({ error: "classId required" }, { status: 400 });

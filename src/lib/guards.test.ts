@@ -11,6 +11,14 @@ describe("errorResponse", () => {
     expect(r.status).toBe(403);
     await expect(r.clone().json()).resolves.toMatchObject({ error: "Not your class" });
   });
+  it("maps zod validation errors to 400", async () => {
+    const { z } = await import("zod");
+    const parsed = z.object({ code: z.string().min(1) }).safeParse({});
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+    const r = errorResponse(parsed.error);
+    expect(r.status).toBe(400);
+  });
   it("maps unknown errors to 500 without leaking details", async () => {
     const r = errorResponse(new Error("db connection string leaked"));
     expect(r.status).toBe(500);

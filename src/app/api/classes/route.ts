@@ -1,51 +1,64 @@
-import { NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/db";
-import { assessments, classes, modules, notifications, students, submissions } from "@/db/schema";
-import { ensureSeed, getClassByCode } from "@/lib/seed";
-import { eq, and, isNull, or, desc } from "drizzle-orm";
+import { classes } from "@/db/schema";
+import {
+  HttpError,
+  errorResponse,
+  getEnrollmentForUser,
+  requireRole,
+  requireUser,
+} from "@/lib/guards";
 
-export async function GET(req: Request) {
-  await ensureSeed();
-  const { searchParams } = new URL(req.url);
-  const code = (searchParams.get("code") || "").toUpperCase();
-  if (!code) return NextResponse.json({ error: "code required" }, { status: 400 });
-  const cls = await getClassByCode(code);
-  if (!cls) return NextResponse.json({ error: "class not found" }, { status: 404 });
-  const mods = await db.select().from(modules).where(eq(modules.classId, cls.id));
-  const studs = await db.select({ id: students.id }).from(students).where(eq(students.classId, cls.id));
-  const ass = await db.select({ id: assessments.id }).from(assessments).where(eq(assessments.classId, cls.id));
-  return NextResponse.json({ class: cls, modules: mods, studentCount: studs.length, assessmentCount: ass.length });
+export const dynamic = "force-dynamic";
+
+const createBody = z.object({
+  code: z.string().trim().max(20).optional(),
+  name: z.string().trim().min(1).max(80),
+  level: z.string().trim().min(1).max(20),
+  groupName: z.string().trim().min(1).max(20),
+});
+
+/** Bootstrap for the UI: the single class (if any), caller role, own enrollment. */
+export async function GET() {
+  try {
+    const user = await requireUser();
+    const rows = await db.select().from(classes).limit(1);
+    const enrollment =
+      user.role === "student" ? await getEnrollmentForUser(user.id) : null;
+    return Response.json({
+      class: rows[0] ?? null,
+      role: user.role,
+      myEnrollment: enrollment
+        ? { id: enrollment.id, approvalStatus: enrollment.approvalStatus }
+        : null,
+    });
+  } catch (e) {
+    return errorResponse(e);
+  }
 }
 
+/** Teacher creates the one class. Second create → 409. */
 export async function POST(req: Request) {
-  await ensureSeed();
-  const body = await req.json().catch(() => ({}));
-  const code = String(body.code || "").toUpperCase().trim();
-  const name = String(body.name || "").trim();
-  const email = String(body.email || "").trim().toLowerCase();
-  if (!code || !name) return NextResponse.json({ error: "code + name required" }, { status: 400 });
-  const cls = await getClassByCode(code);
-  if (!cls) return NextResponse.json({ error: "Invalid class code" }, { status: 404 });
-
-  // find existing by email or name
-  const all = await db.select().from(students).where(eq(students.classId, cls.id));
-  let found = all.find((s) => email && s.email === email) ?? all.find((s) => s.name.toLowerCase() === name.toLowerCase());
-  if (!found) {
-    const [row] = await db.insert(students).values({ classId: cls.id, name, email }).returning();
-    found = row;
-    // create missing submissions for every assessment
-    const ass = await db.select().from(assessments).where(eq(assessments.classId, cls.id));
-    for (const a of ass) {
-      await db.insert(submissions).values({ assessmentId: a.id, studentId: found.id, status: "missing" }).onConflictDoNothing();
-    }
-    await db.insert(notifications).values({
-      classId: cls.id,
-      studentId: found.id,
-      title: `Welcome to ${cls.name} · ${cls.level} ${cls.groupName}`,
-      body: "Add your open marks — start with the oldest one.",
-      kind: "welcome",
-    });
+  try {
+    const user = await requireUser();
+    requireRole(user, "teacher");
+    const body = createBody.parse(await req.json());
+    const existing = await db.select({ id: classes.id }).from(classes).limit(1);
+    if (existing.length) throw new HttpError(409, "A class already exists");
+    const code = (body.code?.trim().toUpperCase() || "DB-01").slice(0, 20);
+    const [row] = await db
+      .insert(classes)
+      .values({
+        code,
+        name: body.name,
+        level: body.level,
+        groupName: body.groupName,
+        teacherName: user.name,
+        ownerUserId: user.id,
+      })
+      .returning();
+    return Response.json({ class: row }, { status: 201 });
+  } catch (e) {
+    return errorResponse(e);
   }
-  const mods = await db.select().from(modules).where(eq(modules.classId, cls.id));
-  return NextResponse.json({ class: cls, student: found, modules: mods });
 }

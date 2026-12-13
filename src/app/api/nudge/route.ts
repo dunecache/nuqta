@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { assessments, classes, modules, notifications, reminderLogs, students, submissions } from "@/db/schema";
-import { ensureSeed } from "@/lib/seed";
 import { eq } from "drizzle-orm";
 
 export async function POST(req: Request) {
-  await ensureSeed();
   const b = await req.json().catch(() => ({}));
   const { classId, moduleId } = b as { classId: string; moduleId?: string };
   if (!classId) return NextResponse.json({ error: "classId required" }, { status: 400 });

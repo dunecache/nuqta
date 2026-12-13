@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { assessments, notifications, students, submissions } from "@/db/schema";
-import { ensureSeed } from "@/lib/seed";
 import { eq } from "drizzle-orm";
 
 export async function POST(req: Request) {
-  await ensureSeed();
   const b = await req.json().catch(() => ({}));
   const { classId, moduleId, kind, name, maxScore } = b;
   if (!classId || !moduleId || !name) return NextResponse.json({ error: "missing fields" }, { status: 400 });
