@@ -2,9 +2,25 @@ import { describe, expect, it } from "vitest";
 import {
   canDecideEnrollment,
   canStudentSubmit,
+  isAssignableRole,
+  roleChangeAttempted,
   statusOnJoin,
   teacherSignupAllowed,
 } from "./rules";
+
+describe("role immutability", () => {
+  it("accepts teacher and student roles", () => {
+    expect(isAssignableRole("teacher")).toBe(true);
+    expect(isAssignableRole("student")).toBe(true);
+  });
+  it.each(["admin", "", "TEACHER", 42, null, undefined])("rejects role %p", (v) => {
+    expect(isAssignableRole(v)).toBe(false);
+  });
+  it("detects a role-change attempt in an update payload", () => {
+    expect(roleChangeAttempted({ role: "teacher" })).toBe(true);
+    expect(roleChangeAttempted({ name: "x" })).toBe(false);
+  });
+});
 
 describe("teacherSignupAllowed", () => {
   it("allows the first teacher when no class owner exists", () => {

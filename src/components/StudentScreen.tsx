@@ -440,6 +440,7 @@ function ApprovedStudent(p: {
           assessment={data.assessments.find((a) => a.id === p.wizardFor)!}
           moduleLabel={modName(data.modules, data.assessments.find((a) => a.id === p.wizardFor)!.moduleId)}
           studentId={data.student.id}
+          userId={p.user.id}
           onClose={() => p.setWizardFor(null)}
           onDone={(remaining: number) => {
             p.setWizardFor(null);

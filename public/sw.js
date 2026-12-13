@@ -1,4 +1,4 @@
-const CACHE = "nuqta-v1";
+const CACHE = "nuqta-v2";
 const CORE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/offline"];
 
 self.addEventListener("install", (e) => {
@@ -16,16 +16,11 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
-  // API: network first, fall back to cache
+  // API: network ONLY — authenticated responses must never be cached/shared
+  // across sessions on a shared device.
   if (url.pathname.startsWith("/api/")) {
     e.respondWith(
-      fetch(e.request)
-        .then((r) => {
-          const copy = r.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
-          return r;
-        })
-        .catch(() => caches.match(e.request).then((m) => m || Response.json({ offline: true }, { status: 503 })))
+      fetch(e.request).catch(() => Response.json({ offline: true }, { status: 503 }))
     );
     return;
   }

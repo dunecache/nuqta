@@ -3,7 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { db } from "@/db";
 import { account, classes, session, user, verification } from "@/db/schema";
-import { teacherSignupAllowed } from "@/lib/rules";
+import { isAssignableRole, roleChangeAttempted, teacherSignupAllowed } from "@/lib/rules";
 
 export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
@@ -27,6 +27,11 @@ export const auth = betterAuth({
       create: {
         before: async (u) => {
           const role = (u as unknown as { role?: unknown }).role;
+          if (!isAssignableRole(role)) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Role must be teacher or student",
+            });
+          }
           if (role === "teacher") {
             const existing = await db
               .select({ id: classes.id })
@@ -39,6 +44,16 @@ export const auth = betterAuth({
             }
           }
           return { data: u };
+        },
+      },
+      update: {
+        before: async (data) => {
+          if (roleChangeAttempted(data as unknown as Record<string, unknown>)) {
+            throw new APIError("FORBIDDEN", {
+              message: "Role cannot be changed after signup",
+            });
+          }
+          return { data };
         },
       },
     },

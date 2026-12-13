@@ -158,11 +158,16 @@ function Board({
   }, [load]);
 
   const decide = async (id: string, action: "verify" | "dispute" | "absent" | "clear") => {
-    await fetch("/api/submissions", {
+    const r = await fetch("/api/submissions", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, action }),
     });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      toast(j.error || "Action failed — mark was NOT updated");
+      return;
+    }
     await load();
     if (data && (action === "verify" || action === "dispute")) {
       const q = data.pendingQueue.filter((x) => x.id !== id);
@@ -195,6 +200,7 @@ function Board({
         body: JSON.stringify({ moduleId: modTab }),
       });
       const j = await r.json();
+      if (!r.ok) return toast(j.error || "Nudge failed — no reminders sent");
       toast(`🔔 Reminder sent to ${j.studentsNotified} students`);
       if ("Notification" in window && Notification.permission === "granted") {
         try {

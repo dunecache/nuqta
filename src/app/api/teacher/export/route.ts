@@ -35,7 +35,12 @@ export async function GET() {
       .orderBy(assessments.createdAt);
     const relSubs = ass.length
       ? await db
-          .select()
+          .select({
+            assessmentId: submissions.assessmentId,
+            studentId: submissions.studentId,
+            typedValue: submissions.typedValue,
+            status: submissions.status,
+          })
           .from(submissions)
           .where(inArray(submissions.assessmentId, ass.map((a) => a.id)))
       : [];

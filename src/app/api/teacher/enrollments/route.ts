@@ -39,30 +39,32 @@ export async function POST(req: Request) {
     }
 
     const approved = decision === "approve";
-    await db
-      .update(students)
-      .set({ approvalStatus: approved ? "approved" : "rejected" })
-      .where(eq(students.id, enrollment.id));
-
-    if (approved) {
-      const ass = await db
-        .select({ id: assessments.id })
-        .from(assessments)
-        .where(eq(assessments.classId, cls.id));
-      if (ass.length) {
-        await db
-          .insert(submissions)
-          .values(
-            ass.map((a) => ({
-              assessmentId: a.id,
-              studentId: enrollment.id,
-              status: "missing",
-            }))
-          )
-          .onConflictDoNothing();
+    await db.transaction(async (tx) => {
+      await tx
+        .update(students)
+        .set({ approvalStatus: approved ? "approved" : "rejected" })
+        .where(eq(students.id, enrollment.id));
+      if (approved) {
+        const ass = await tx
+          .select({ id: assessments.id })
+          .from(assessments)
+          .where(eq(assessments.classId, cls.id));
+        if (ass.length) {
+          await tx
+            .insert(submissions)
+            .values(
+              ass.map((a) => ({
+                assessmentId: a.id,
+                studentId: enrollment.id,
+                status: "missing",
+              }))
+            )
+            .onConflictDoNothing();
+        }
       }
-    }
+    });
 
+    // Notification is best-effort: the decision already committed.
     await notifyUsers([
       {
         userId: enrollment.userId,
@@ -74,7 +76,7 @@ export async function POST(req: Request) {
           : "Your teacher declined your join request for this class.",
         kind: approved ? "enrollment_approved" : "enrollment_rejected",
       },
-    ]);
+    ]).catch((e) => console.error("[enrollments] notify failed", e));
     await sendPushToUsers([enrollment.userId], {
       title: approved ? `Welcome to ${cls.code}` : "Join request declined",
       body: approved

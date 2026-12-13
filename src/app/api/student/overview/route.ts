@@ -37,7 +37,13 @@ export async function GET() {
       .orderBy(assessments.createdAt);
 
     const mySubs = await db
-      .select()
+      .select({
+        assessmentId: submissions.assessmentId,
+        status: submissions.status,
+        typedValue: submissions.typedValue,
+        hasPhoto: sql<boolean>`(${submissions.photoData} is not null)`,
+        updatedAt: submissions.updatedAt,
+      })
       .from(submissions)
       .where(eq(submissions.studentId, enrollment.id));
     const myMap: Record<
@@ -48,7 +54,7 @@ export async function GET() {
       myMap[s.assessmentId] = {
         status: s.status,
         value: s.typedValue != null ? Number(s.typedValue) : null,
-        photo: !!s.photoData,
+        photo: s.hasPhoto,
         updatedAt: String(s.updatedAt),
       };
     }

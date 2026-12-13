@@ -3,6 +3,7 @@
 export interface QueuedSubmit {
   assessmentId: string;
   studentId: string;
+  userId: string;
   value: number;
   photoData: string | null;
   ts: number;
@@ -32,11 +33,29 @@ export function enqueue(item: QueuedSubmit) {
   return next;
 }
 
-export async function flushQueue(onOne?: (item: QueuedSubmit) => Promise<boolean>) {
+/**
+ * Flush queued submissions belonging to `userId`.
+ * - userId === null: nobody signed in — send nothing, keep everything.
+ * - userId === undefined (legacy callers/tests): process all items.
+ * Items owned by another user are left untouched. Permanent server
+ * rejections (400/409) are dropped; network/5xx/401/403 keep the item.
+ */
+export async function flushQueue(
+  userId?: string | null,
+  onOne?: (item: QueuedSubmit) => Promise<boolean>
+) {
   const q = loadQueue();
   if (!q.length) return [];
   const remaining: QueuedSubmit[] = [];
   for (const item of q) {
+    if (userId === null) {
+      remaining.push(item);
+      continue;
+    }
+    if (userId !== undefined && item.userId !== userId) {
+      remaining.push(item);
+      continue;
+    }
     try {
       let ok = false;
       if (onOne) ok = await onOne(item);
@@ -46,8 +65,8 @@ export async function flushQueue(onOne?: (item: QueuedSubmit) => Promise<boolean
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item),
         });
-        // 409 = mark locked server-side (e.g. already verified) — drop, don't retry forever
-        ok = r.ok || r.status === 409;
+        // 409 = mark locked (already verified); 400 = permanently invalid — drop both.
+        ok = r.ok || r.status === 409 || r.status === 400;
       }
       if (!ok) remaining.push(item);
     } catch {

@@ -16,6 +16,7 @@ export default function SubmitWizard({
   assessment,
   moduleLabel,
   studentId,
+  userId,
   onClose,
   onDone,
 }: {
@@ -23,6 +24,7 @@ export default function SubmitWizard({
   assessment: Assess;
   moduleLabel: string;
   studentId: string;
+  userId: string;
   onClose: () => void;
   onDone: (queueLeft: number) => void;
 }) {
@@ -62,18 +64,24 @@ export default function SubmitWizard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (r.status === 409) {
-        toast("This mark can no longer be changed");
+      if (r.ok) {
+        toast("Sent ✓ Waiting for verification");
         onDone(loadQueue().length);
         return;
       }
-      if (!r.ok) throw new Error((await r.json()).error || "send failed");
-      toast("Sent ✓ Waiting for verification");
-      onDone(loadQueue().length);
+      // Permanent rejections are shown, not queued (queueing would retry forever).
+      if (r.status === 400 || r.status === 403 || r.status === 409) {
+        const j = await r.json().catch(() => ({}));
+        toast(j.error || "Could not send this mark");
+        onDone(loadQueue().length);
+        return;
+      }
+      throw new Error("server error — queue it");
     } catch {
       const q: QueuedSubmit = {
         assessmentId: assessment.id,
         studentId,
+        userId,
         value: n,
         photoData: img,
         ts: Date.now(),

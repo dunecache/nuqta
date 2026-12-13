@@ -48,6 +48,25 @@ describe("buildStudentsWorkbook", () => {
     expect(r2[4]).toBe("missing");
   });
 
+  it("neutralizes spreadsheet formula injection in student-controlled cells", async () => {
+    const buf = await buildStudentsWorkbook({
+      classLabel: "DB-01",
+      assessments: [],
+      rows: [
+        {
+          studentName: "=HYPERLINK(\"https://evil.example\",\"click\")",
+          email: "+cmd@example.com",
+          general: null,
+          cells: {},
+        },
+      ],
+    });
+    const rows = await readRows(buf);
+    const r = rows[1].slice(1) as string[];
+    expect(r[0].startsWith("'=")).toBe(true);
+    expect(r[1].startsWith("'+")).toBe(true);
+  });
+
   it("produces a valid workbook with headers only when there are no rows", async () => {
     const buf = await buildStudentsWorkbook({
       classLabel: "DB-01",

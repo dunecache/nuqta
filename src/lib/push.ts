@@ -32,8 +32,9 @@ export async function sendPushToUsers(
   userIds: string[],
   payload: { title: string; body: string }
 ): Promise<void> {
-  if (!ensureConfigured() || !userIds.length) return;
+  if (!userIds.length) return;
   try {
+    if (!ensureConfigured()) return;
     const subs = await db
       .select()
       .from(pushSubscriptions)

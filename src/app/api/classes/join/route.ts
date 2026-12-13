@@ -46,7 +46,7 @@ export async function POST(req: Request) {
             body: `${user.name} requests to join ${cls.code}. Review on the board.`,
             kind: "enrollment_request",
           },
-        ]);
+        ]).catch((e) => console.error("[join] notify failed", e));
         await sendPushToUsers([cls.ownerUserId], {
           title: "New join request",
           body: `${user.name} requests to join ${cls.code}. Review on the board.`,
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       return Response.json({ approvalStatus: next, enrollmentId: existing.id });
     }
 
-    const [row] = await db
+    const inserted = await db
       .insert(students)
       .values({
         classId: cls.id,
@@ -64,7 +64,18 @@ export async function POST(req: Request) {
         email: user.email,
         approvalStatus: "pending",
       })
+      .onConflictDoNothing()
       .returning();
+    const row = inserted[0];
+    if (!row) {
+      // Lost a concurrent-join race — return the existing enrollment.
+      const again = await getEnrollmentForUser(user.id);
+      return Response.json({
+        approvalStatus: again?.approvalStatus ?? "pending",
+        enrollmentId: again?.id,
+      });
+    }
+    // Notification is best-effort: the enrollment already succeeded.
     await notifyUsers([
       {
         userId: cls.ownerUserId,
@@ -73,7 +84,7 @@ export async function POST(req: Request) {
         body: `${user.name} requests to join ${cls.code}. Review on the board.`,
         kind: "enrollment_request",
       },
-    ]);
+    ]).catch((e) => console.error("[join] notify failed", e));
     await sendPushToUsers([cls.ownerUserId], {
       title: "New join request",
       body: `${user.name} requests to join ${cls.code}. Review on the board.`,

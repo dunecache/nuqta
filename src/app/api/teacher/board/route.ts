@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   assessments,
@@ -42,9 +42,19 @@ export async function GET() {
       .where(eq(assessments.classId, cls.id))
       .orderBy(assessments.createdAt);
 
+    // Project columns WITHOUT photo_data — polling must not haul megabytes.
+    // Pending photos are fetched separately below, only for the review queue.
     const relSubs = ass.length
       ? await db
-          .select()
+          .select({
+            id: submissions.id,
+            assessmentId: submissions.assessmentId,
+            studentId: submissions.studentId,
+            typedValue: submissions.typedValue,
+            status: submissions.status,
+            hasPhoto: sql<boolean>`(${submissions.photoData} is not null)`,
+            updatedAt: submissions.updatedAt,
+          })
           .from(submissions)
           .where(inArray(submissions.assessmentId, ass.map((a) => a.id)))
       : [];
@@ -54,11 +64,20 @@ export async function GET() {
       grid[`${s.assessmentId}:${s.studentId}`] = {
         status: s.status,
         value: s.typedValue != null ? Number(s.typedValue) : null,
-        hasPhoto: !!s.photoData,
+        hasPhoto: s.hasPhoto,
         id: s.id,
         updatedAt: String(s.updatedAt),
       };
     }
+
+    const pendingIds = relSubs.filter((s) => s.status === "pending").map((s) => s.id);
+    const photoRows = pendingIds.length
+      ? await db
+          .select({ id: submissions.id, photoData: submissions.photoData })
+          .from(submissions)
+          .where(inArray(submissions.id, pendingIds))
+      : [];
+    const photoById = new Map(photoRows.map((r) => [r.id, r.photoData]));
 
     const stats = ass.map((a) => {
       const rel = relSubs.filter((s) => s.assessmentId === a.id);
@@ -88,7 +107,7 @@ export async function GET() {
         assessmentId: s.assessmentId,
         studentId: s.studentId,
         value: s.typedValue != null ? Number(s.typedValue) : null,
-        photo: s.photoData,
+        photo: photoById.get(s.id) ?? null,
         updatedAt: s.updatedAt,
         studentName: approved.find((x) => x.id === s.studentId)?.name ?? "?",
         assessment: ass.find((x) => x.id === s.assessmentId),

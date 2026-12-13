@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { signOut, useSession } from "@/lib/auth-client";
 import type { Lang } from "@/lib/i18n";
 import { flushQueue, loadQueue } from "@/lib/outbox";
@@ -22,6 +22,11 @@ export default function NuqtaApp() {
       return 0;
     }
   });
+  const userIdRef = useRef<string | null>(null);
+  const sessionUserId = session?.user?.id ?? null;
+  useEffect(() => {
+    userIdRef.current = sessionUserId;
+  }, [sessionUserId]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -31,7 +36,7 @@ export default function NuqtaApp() {
   useEffect(() => {
     const on = () => {
       setOnline(true);
-      flushQueue().then((r) => setQueueCount(r.length));
+      flushQueue(userIdRef.current).then((r) => setQueueCount(r.length));
     };
     const off = () => setOnline(false);
     window.addEventListener("online", on);
@@ -40,7 +45,7 @@ export default function NuqtaApp() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
       navigator.serviceWorker.addEventListener("message", (e) => {
         if ((e.data as { type: string })?.type === "NUQTA_FLUSH")
-          flushQueue().then((r) => setQueueCount(r.length));
+          flushQueue(userIdRef.current).then((r) => setQueueCount(r.length));
       });
       navigator.serviceWorker.ready
         .then((reg) => {
@@ -50,7 +55,7 @@ export default function NuqtaApp() {
         })
         .catch(() => {});
     }
-    const flushSoon = setTimeout(() => flushQueue().then((r) => setQueueCount(r.length)), 1500);
+    const flushSoon = setTimeout(() => flushQueue(userIdRef.current).then((r) => setQueueCount(r.length)), 1500);
     return () => {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
@@ -62,6 +67,13 @@ export default function NuqtaApp() {
     try {
       await signOut();
     } catch {}
+    // Clear cached pages/assets so the next user on this device cannot
+    // see the previous session's data offline.
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch {}
+    userIdRef.current = null;
   };
 
   const rawUser = session?.user as

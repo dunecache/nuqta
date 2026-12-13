@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { assessments, students, submissions } from "@/db/schema";
 import {
@@ -14,7 +14,6 @@ import {
 import { notifyUsers } from "@/lib/notify";
 import { sendPushToUsers } from "@/lib/push";
 import { validatePhotoData } from "@/lib/photo";
-import { canStudentSubmit } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -56,21 +55,11 @@ export async function POST(req: Request) {
       throw new HttpError(400, `Mark must be between 0 and ${max}`);
     }
 
-    const existing = await db
-      .select({ status: submissions.status })
-      .from(submissions)
-      .where(
-        and(
-          eq(submissions.assessmentId, body.assessmentId),
-          eq(submissions.studentId, enrollment.id)
-        )
-      )
-      .limit(1);
-    if (!canStudentSubmit(existing[0]?.status ?? null)) {
-      throw new HttpError(409, "This mark can no longer be changed");
-    }
-
-    await db
+    // Atomic conditional upsert: the conflict update applies only while the
+    // current status allows resubmission (missing/disputed/pending). A
+    // teacher verifying concurrently therefore cannot be overwritten —
+    // setWhere skips the update and returning yields no row → 409.
+    const written = await db
       .insert(submissions)
       .values({
         assessmentId: body.assessmentId,
@@ -89,7 +78,12 @@ export async function POST(req: Request) {
           note: "",
           updatedAt: new Date(),
         },
-      });
+        setWhere: inArray(submissions.status, ["missing", "disputed", "pending"]),
+      })
+      .returning({ id: submissions.id });
+    if (!written.length) {
+      throw new HttpError(409, "This mark can no longer be changed");
+    }
     return Response.json({ ok: true, status: "pending" });
   } catch (e) {
     return errorResponse(e);
@@ -147,7 +141,7 @@ export async function PATCH(req: Request) {
             body: "Your teacher could not read the photo. Please scan it again.",
             kind: "disputed",
           },
-        ]);
+        ]).catch((e) => console.error("[submissions] notify failed", e));
         await sendPushToUsers([sRows[0].userId], {
           title: `${assess.name} was not accepted`,
           body: "Your teacher could not read the photo. Please scan it again.",

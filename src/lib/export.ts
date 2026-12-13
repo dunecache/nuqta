@@ -18,6 +18,11 @@ export interface ExportInput {
   rows: ExportRow[];
 }
 
+/** Neutralize spreadsheet formula injection in student-controlled text. */
+export function sanitizeCell(s: string): string {
+  return /^[=+@-]/.test(s) || s.startsWith("\t") || s.startsWith("\r") ? `'${s}` : s;
+}
+
 /** Build the teacher XLSX workbook: one sheet, students × assessments. */
 export async function buildStudentsWorkbook(input: ExportInput): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
@@ -34,8 +39,8 @@ export async function buildStudentsWorkbook(input: ExportInput): Promise<Buffer>
   ];
   for (const r of input.rows) {
     const obj: Record<string, unknown> = {
-      student: r.studentName,
-      email: r.email,
+      student: sanitizeCell(r.studentName),
+      email: sanitizeCell(r.email),
       general: r.general,
     };
     for (const a of input.assessments) {

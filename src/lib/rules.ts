@@ -1,5 +1,17 @@
 import type { ApprovalStatus } from "@/db/schema";
 
+export type Role = "teacher" | "student";
+
+/** Only these roles may be assigned at signup; anything else is rejected. */
+export function isAssignableRole(v: unknown): v is Role {
+  return v === "teacher" || v === "student";
+}
+
+/** An update payload attempting to change role (role is immutable after signup). */
+export function roleChangeAttempted(data: Record<string, unknown>): boolean {
+  return "role" in data;
+}
+
 /** Teacher signup is open only until a class owner exists (first-teacher-wins). */
 export function teacherSignupAllowed(hasClassOwner: boolean): boolean {
   return !hasClassOwner;

@@ -34,34 +34,40 @@ export async function POST(req: Request) {
       .limit(1);
     if (!modRows[0]) throw new HttpError(404, "Module not found");
 
-    const [row] = await db
-      .insert(assessments)
-      .values({
-        classId: cls.id,
-        moduleId: body.moduleId,
-        kind: body.kind,
-        name: body.name,
-        maxScore: String(body.maxScore),
-      })
-      .returning();
+    const { row, approved } = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(assessments)
+        .values({
+          classId: cls.id,
+          moduleId: body.moduleId,
+          kind: body.kind,
+          name: body.name,
+          maxScore: String(body.maxScore),
+        })
+        .returning();
+      const studs = await tx
+        .select({ id: students.id, userId: students.userId })
+        .from(students)
+        .where(
+          and(eq(students.classId, cls.id), eq(students.approvalStatus, "approved"))
+        );
+      if (studs.length) {
+        await tx
+          .insert(submissions)
+          .values(
+            studs.map((s) => ({
+              assessmentId: created.id,
+              studentId: s.id,
+              status: "missing",
+            }))
+          )
+          .onConflictDoNothing();
+      }
+      return { row: created, approved: studs };
+    });
 
-    const approved = await db
-      .select({ id: students.id, userId: students.userId })
-      .from(students)
-      .where(
-        and(eq(students.classId, cls.id), eq(students.approvalStatus, "approved"))
-      );
+    // Notification is best-effort: the assessment already committed.
     if (approved.length) {
-      await db
-        .insert(submissions)
-        .values(
-          approved.map((s) => ({
-            assessmentId: row.id,
-            studentId: s.id,
-            status: "missing",
-          }))
-        )
-        .onConflictDoNothing();
       await notifyUsers(
         approved.map((s) => ({
           userId: s.userId,
@@ -71,7 +77,7 @@ export async function POST(req: Request) {
           body: `Snap your paper and type the mark (out of ${body.maxScore}). Photo proof is required.`,
           kind: "assessment",
         }))
-      );
+      ).catch((e) => console.error("[assessments] notify failed", e));
       await sendPushToUsers(
         approved.map((s) => s.userId),
         {
