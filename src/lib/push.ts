@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import { setVapidDetails, sendNotification } from "web-push";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { pushSubscriptions } from "@/db/schema";
@@ -19,7 +19,7 @@ function ensureConfigured(): boolean {
     configured = false;
     return false;
   }
-  webpush.setVapidDetails(subj, pub, priv);
+  setVapidDetails(subj, pub, priv);
   configured = true;
   return true;
 }
@@ -41,7 +41,7 @@ export async function sendPushToUsers(
       .where(inArray(pushSubscriptions.userId, userIds));
     for (const s of subs) {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
           JSON.stringify(payload)
         );

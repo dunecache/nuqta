@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import ExcelJS from "exceljs";
+import * as ExcelJS from "exceljs";
 import { buildStudentsWorkbook } from "./export";
 
 async function readRows(buf: Buffer): Promise<unknown[][]> {
