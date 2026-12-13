@@ -6,7 +6,7 @@ export default function Offline() {
       <div className="nq-card" style={{ textAlign: "center", marginTop: 60 }}>
         <div style={{ fontSize: 40 }}>●</div>
         <h1 style={{ fontSize: 22, fontWeight: 800 }}>Nuqta works offline</h1>
-        <p className="sub" style={{ color: "var(--mute)" }}>
+        <p className="sub" style={{ color: "var(--text-muted)" }}>
           Your queued scans will send when the connection returns.
         </p>
         <Link href="/" className="nq-btn primary" style={{ marginTop: 12, textDecoration: "none" }}>

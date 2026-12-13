@@ -97,7 +97,7 @@ export default function NuqtaApp() {
       {!online && (
         <div
           className="nq-card"
-          style={{ borderColor: "var(--p)", background: "var(--pb)", color: "var(--p)", fontWeight: 700 }}
+          style={{ borderColor: "var(--pending)", background: "var(--pending-bg)", color: "var(--pending)", fontWeight: 700 }}
         >
           ● Offline — scans are queued and will send automatically.
         </div>

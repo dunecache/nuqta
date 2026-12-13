@@ -1,4 +1,4 @@
-const CACHE = "nuqta-v3";
+const CACHE = "nuqta-v4";
 const CORE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/offline"];
 
 self.addEventListener("install", (e) => {

@@ -103,7 +103,7 @@ export default function SubmitWizard({
   return (
     <div className="nq-modal-back" onClick={onClose}>
       <div className="nq-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <p className="text-[13px] text-[var(--mute)]">
+        <p className="text-[13px] text-[var(--text-muted)]">
           Step {step} of 3 · {moduleLabel} {assessment.name}
         </p>
         {step === 1 && (
@@ -123,7 +123,7 @@ export default function SubmitWizard({
             </label>
             {img && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={img} alt="Scanned paper" className="mt-3 w-full rounded-[14px]" style={{ maxHeight: 220, objectFit: "contain", background: "var(--ab)" }} />
+              <img src={img} alt="Scanned paper" className="mt-3 w-full rounded-[14px]" style={{ maxHeight: 220, objectFit: "contain", background: "var(--surface-track)" }} />
             )}
             <button
               className="nq-btn primary w-full"
@@ -134,7 +134,7 @@ export default function SubmitWizard({
               {t(lang, "continue")}
             </button>
             {!img && (
-              <p className="mt-2 text-[13px] text-[var(--mute)]">
+              <p className="mt-2 text-[13px] text-[var(--text-muted)]">
                 🔒 {lang === "ar" ? "الصورة دليل إلزامي." : lang === "fr" ? "La photo est la preuve obligatoire." : "Photo proof is required."}
               </p>
             )}
@@ -150,7 +150,7 @@ export default function SubmitWizard({
             </h2>
             <div className="my-2 text-center text-[52px] font-extrabold tabular">
               {val || "0"}
-              <span className="text-[16px] font-semibold text-[var(--mute)]"> / {max}</span>
+              <span className="text-[16px] font-semibold text-[var(--text-muted)]"> / {max}</span>
             </div>
             {val && !ok && <p className="nq-chip m">Must be 0–{max}</p>}
             <div className="nq-pad">
@@ -181,16 +181,16 @@ export default function SubmitWizard({
             <div className="mt-2">
               {img ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={img} alt="Scanned paper" className="w-full rounded-[14px]" style={{ maxHeight: 300, objectFit: "contain", background: "var(--ab)" }} />
+                <img src={img} alt="Scanned paper" className="w-full rounded-[14px]" style={{ maxHeight: 300, objectFit: "contain", background: "var(--surface-track)" }} />
               ) : (
-                <p className="text-[13px] text-[var(--mute)]">No photo — go back and scan your paper.</p>
+                <p className="text-[13px] text-[var(--text-muted)]">No photo — go back and scan your paper.</p>
               )}
             </div>
             <p className="mt-3">
               Your mark:{" "}
               <b className="text-[26px] tabular">{n}</b> / {max}
             </p>
-            <p className="text-[12px] text-[var(--mute)]">
+            <p className="text-[12px] text-[var(--text-muted)]">
               🔒 {lang === "ar" ? "الصورة دليل إلزامي." : lang === "fr" ? "La photo est la preuve obligatoire." : "Photo proof is required."}
             </p>
             <button
