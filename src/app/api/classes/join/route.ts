@@ -11,6 +11,7 @@ import {
   requireUser,
 } from "@/lib/guards";
 import { notifyUsers } from "@/lib/notify";
+import { sendPushToUsers } from "@/lib/push";
 import { statusOnJoin } from "@/lib/rules";
 
 const joinBody = z.object({ code: z.string().trim().min(1).max(20) });
@@ -46,6 +47,10 @@ export async function POST(req: Request) {
             kind: "enrollment_request",
           },
         ]);
+        await sendPushToUsers([cls.ownerUserId], {
+          title: "New join request",
+          body: `${user.name} requests to join ${cls.code}. Review on the board.`,
+        });
       }
       return Response.json({ approvalStatus: next, enrollmentId: existing.id });
     }
@@ -69,6 +74,10 @@ export async function POST(req: Request) {
         kind: "enrollment_request",
       },
     ]);
+    await sendPushToUsers([cls.ownerUserId], {
+      title: "New join request",
+      body: `${user.name} requests to join ${cls.code}. Review on the board.`,
+    });
     return Response.json(
       { approvalStatus: row.approvalStatus, enrollmentId: row.id },
       { status: 201 }

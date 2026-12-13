@@ -10,6 +10,7 @@ import {
   requireUser,
 } from "@/lib/guards";
 import { notifyUsers } from "@/lib/notify";
+import { sendPushToUsers } from "@/lib/push";
 import { canDecideEnrollment } from "@/lib/rules";
 import type { ApprovalStatus } from "@/db/schema";
 
@@ -74,6 +75,12 @@ export async function POST(req: Request) {
         kind: approved ? "enrollment_approved" : "enrollment_rejected",
       },
     ]);
+    await sendPushToUsers([enrollment.userId], {
+      title: approved ? `Welcome to ${cls.code}` : "Join request declined",
+      body: approved
+        ? "Your teacher approved your enrollment. Add your open marks."
+        : "Your teacher declined your join request for this class.",
+    });
     return Response.json({ ok: true, approvalStatus: approved ? "approved" : "rejected" });
   } catch (e) {
     return errorResponse(e);

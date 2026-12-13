@@ -1,40 +1,47 @@
-import { NextResponse } from "next/server";
+import { z } from "zod";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
-import { eq, and, or, isNull, desc } from "drizzle-orm";
+import { errorResponse, requireUser } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const studentId = searchParams.get("studentId") || "";
-  const classId = searchParams.get("classId") || "";
-  if (studentId && classId) {
+/** Caller's own inbox (per-recipient rows). */
+export async function GET() {
+  try {
+    const user = await requireUser();
     const rows = await db
       .select()
       .from(notifications)
-      .where(and(eq(notifications.classId, classId), or(eq(notifications.studentId, studentId), isNull(notifications.studentId))))
+      .where(eq(notifications.recipientUserId, user.id))
       .orderBy(desc(notifications.createdAt))
       .limit(30);
-    return NextResponse.json({ notifications: rows });
+    return Response.json({ notifications: rows });
+  } catch (e) {
+    return errorResponse(e);
   }
-  if (classId) {
-    const rows = await db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.classId, classId))
-      .orderBy(desc(notifications.createdAt))
-      .limit(30);
-    return NextResponse.json({ notifications: rows });
-  }
-  return NextResponse.json({ error: "classId required" }, { status: 400 });
 }
 
+/** Mark own notifications read (other users' rows are never touched). */
 export async function PATCH(req: Request) {
-  const b = await req.json().catch(() => ({}));
-  const ids: string[] = b.ids || [];
-  for (const id of ids.slice(0, 50)) {
-    await db.update(notifications).set({ read: true }).where(eq(notifications.id, id));
+  try {
+    const user = await requireUser();
+    const { ids } = z
+      .object({ ids: z.array(z.string().uuid()).max(50) })
+      .parse(await req.json());
+    if (ids.length) {
+      await db
+        .update(notifications)
+        .set({ read: true })
+        .where(
+          and(
+            inArray(notifications.id, ids),
+            eq(notifications.recipientUserId, user.id)
+          )
+        );
+    }
+    return Response.json({ ok: true });
+  } catch (e) {
+    return errorResponse(e);
   }
-  return NextResponse.json({ ok: true });
 }

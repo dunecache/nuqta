@@ -23,45 +23,45 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const session = pgTable("session", [
-  text("id").primaryKey(),
-  text("token").notNull().unique(),
-  text("user_id")
+export const session = pgTable("session", {
+  id: text("id").primaryKey(),
+  token: text("token").notNull().unique(),
+  userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  text("ip_address"),
-  text("user_agent"),
-  timestamp("expires_at").notNull(),
-  timestamp("created_at").defaultNow().notNull(),
-  timestamp("updated_at").defaultNow().notNull(),
-]);
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
-export const account = pgTable("account", [
-  text("id").primaryKey(),
-  text("account_id").notNull(),
-  text("provider_id").notNull(),
-  text("user_id")
+export const account = pgTable("account", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  text("access_token"),
-  text("refresh_token"),
-  text("id_token"),
-  timestamp("access_token_expires_at"),
-  timestamp("refresh_token_expires_at"),
-  text("scope"),
-  text("password"),
-  timestamp("created_at").defaultNow().notNull(),
-  timestamp("updated_at").defaultNow().notNull(),
-]);
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at"),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+  scope: text("scope"),
+  password: text("password"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
-export const verification = pgTable("verification", [
-  text("id").primaryKey(),
-  text("identifier").notNull(),
-  text("value").notNull(),
-  timestamp("expires_at").notNull(),
-  timestamp("created_at").defaultNow().notNull(),
-  timestamp("updated_at").defaultNow().notNull(),
-]);
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 /* ---------- App tables ---------- */
 

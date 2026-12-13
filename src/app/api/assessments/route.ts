@@ -10,6 +10,7 @@ import {
   requireUser,
 } from "@/lib/guards";
 import { notifyUsers } from "@/lib/notify";
+import { sendPushToUsers } from "@/lib/push";
 
 const createBody = z.object({
   moduleId: z.string().uuid(),
@@ -70,6 +71,13 @@ export async function POST(req: Request) {
           body: `Snap your paper and type the mark (out of ${body.maxScore}). Photo proof is required.`,
           kind: "assessment",
         }))
+      );
+      await sendPushToUsers(
+        approved.map((s) => s.userId),
+        {
+          title: `${row.name} is open`,
+          body: `Snap your paper and type the mark (out of ${body.maxScore}). Photo proof is required.`,
+        }
       );
     }
     return Response.json({ assessment: row, notified: approved.length }, { status: 201 });

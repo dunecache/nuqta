@@ -12,6 +12,7 @@ import {
   requireUser,
 } from "@/lib/guards";
 import { notifyUsers } from "@/lib/notify";
+import { sendPushToUsers } from "@/lib/push";
 import { validatePhotoData } from "@/lib/photo";
 import { canStudentSubmit } from "@/lib/rules";
 
@@ -147,6 +148,10 @@ export async function PATCH(req: Request) {
             kind: "disputed",
           },
         ]);
+        await sendPushToUsers([sRows[0].userId], {
+          title: `${assess.name} was not accepted`,
+          body: "Your teacher could not read the photo. Please scan it again.",
+        });
       }
     } else if (action === "absent") {
       await db
