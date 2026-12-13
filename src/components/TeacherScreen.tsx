@@ -448,10 +448,30 @@ function ModuleManager({ modules, onChanged }: { modules: Mod[]; onChanged: () =
         <ModuleRow key={`${m.id}-${m.name}-${m.coef}-${m.examWeight}`} mod={m} onChanged={onChanged} />
       ))}
       <form onSubmit={create} className="mt-3 grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))" }}>
-        <input className="nq-input" placeholder="New module name" value={name} onChange={(e) => setName(e.target.value)} required />
-        <input className="nq-input" placeholder="الاسم بالعربية (اختياري)" value={nameAr} onChange={(e) => setNameAr(e.target.value)} />
-        <input className="nq-input" type="number" min={1} max={20} value={coef} onChange={(e) => setCoef(Number(e.target.value))} aria-label="Coefficient" />
-        <input className="nq-input" type="number" min={0} max={100} value={examWeight} onChange={(e) => setExamWeight(Number(e.target.value))} aria-label="Exam weight %" />
+        <div>
+          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="mod-name" title="Name shown to students and on the board (e.g. Algorithms)">
+            <span aria-hidden="true">📚</span> Module name
+          </label>
+          <input id="mod-name" className="nq-input" placeholder="New module name" value={name} onChange={(e) => setName(e.target.value)} required />
+        </div>
+        <div>
+          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="mod-name-ar" title="Optional Arabic translation shown next to the module name">
+            <span aria-hidden="true">ع</span> Arabic name (optional)
+          </label>
+          <input id="mod-name-ar" className="nq-input" placeholder="الاسم بالعربية (اختياري)" value={nameAr} onChange={(e) => setNameAr(e.target.value)} />
+        </div>
+        <div>
+          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="mod-coef" title="How much this module counts in the general average (e.g. 3)">
+            <span aria-hidden="true">⚖️</span> Coefficient
+          </label>
+          <input id="mod-coef" className="nq-input" type="number" min={1} max={20} value={coef} onChange={(e) => setCoef(Number(e.target.value))} />
+        </div>
+        <div>
+          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="mod-exam-weight" title="Share of the exam in the module average; the rest is TD + interro (default 60%)">
+            <span aria-hidden="true">🎯</span> Exam weight %
+          </label>
+          <input id="mod-exam-weight" className="nq-input" type="number" min={0} max={100} value={examWeight} onChange={(e) => setExamWeight(Number(e.target.value))} />
+        </div>
         <button className="nq-btn primary" disabled={busy}>
           {busy ? "…" : "+ Add module"}
         </button>
@@ -492,8 +512,8 @@ function ModuleRow({ mod, onChanged }: { mod: Mod; onChanged: () => void }) {
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 border-t py-2" style={{ borderColor: "var(--line)" }}>
-      <input className="nq-input" style={{ width: 180 }} value={name} onChange={(e) => setName(e.target.value)} aria-label="Module name" />
-      <input className="nq-input" style={{ width: 150 }} value={nameAr} onChange={(e) => setNameAr(e.target.value)} aria-label="Arabic name" />
+      <input className="nq-input" style={{ width: 180 }} placeholder="Module name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Module name" />
+      <input className="nq-input" style={{ width: 150 }} placeholder="Arabic name" value={nameAr} onChange={(e) => setNameAr(e.target.value)} aria-label="Arabic name" />
       <label className="text-[12px] text-[var(--mute)]">
         coef{" "}
         <input className="nq-input" style={{ width: 64 }} type="number" min={1} max={20} value={coef} onChange={(e) => setCoef(Number(e.target.value))} />
