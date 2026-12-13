@@ -87,7 +87,7 @@ export function TopBar({
 }) {
   return (
     <header className="mb-4 flex items-center justify-between gap-2">
-      <span className="text-[22px] font-extrabold tracking-tight">
+      <span className="font-display text-[22px] font-bold tracking-tight">
         Nuqta<span style={{ color: "var(--accent)" }}>●</span>
         <span className="ms-2 text-[12px] font-semibold text-[var(--mute)]">نقطة</span>
       </span>

@@ -53,7 +53,7 @@ export default function AuthScreen({
   };
 
   return (
-    <div>
+    <div className="ruled-bg" style={{ borderRadius: 18, padding: "10px 6px" }}>
       <TopBar lang={lang} setLang={setLang} who="" onOut={() => {}} />
       <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">{t(lang, "tagline")}</h1>
       <p className="mt-1 text-[13px] text-[var(--mute)]">{t(lang, "sub")}</p>
