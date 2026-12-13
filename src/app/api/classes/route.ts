@@ -5,6 +5,7 @@ import {
   HttpError,
   errorResponse,
   getEnrollmentForUser,
+  getSessionUser,
   requireRole,
   requireUser,
 } from "@/lib/guards";
@@ -18,11 +19,15 @@ const createBody = z.object({
   groupName: z.string().trim().min(1).max(20),
 });
 
-/** Bootstrap for the UI: the single class (if any), caller role, own enrollment. */
+/** Bootstrap for the UI: the single class (if any), caller role, own enrollment.
+ *  Unauthenticated callers get only { class } (used to close teacher signup). */
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await getSessionUser();
     const rows = await db.select().from(classes).limit(1);
+    if (!user) {
+      return Response.json({ class: rows[0] ?? null, role: null, myEnrollment: null });
+    }
     const enrollment =
       user.role === "student" ? await getEnrollmentForUser(user.id) : null;
     return Response.json({

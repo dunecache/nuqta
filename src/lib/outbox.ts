@@ -46,7 +46,8 @@ export async function flushQueue(onOne?: (item: QueuedSubmit) => Promise<boolean
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item),
         });
-        ok = r.ok;
+        // 409 = mark locked server-side (e.g. already verified) — drop, don't retry forever
+        ok = r.ok || r.status === 409;
       }
       if (!ok) remaining.push(item);
     } catch {

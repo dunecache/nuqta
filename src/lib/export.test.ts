@@ -19,7 +19,7 @@ describe("buildStudentsWorkbook", () => {
       assessments: [{ id: "a1", heading: "Algorithms · TD 1" }],
       rows: [
         {
-          studentName: "Yacine Brahimi",
+          studentName: "Student One",
           email: "yacine@example.com",
           general: 12.5,
           cells: { a1: { value: 13, status: "verified" } },
@@ -39,7 +39,7 @@ describe("buildStudentsWorkbook", () => {
     expect(header[2]).toBe("General");
     expect(header[3]).toContain("Algorithms · TD 1");
     const r1 = rows[1].slice(1);
-    expect(r1[0]).toBe("Yacine Brahimi");
+    expect(r1[0]).toBe("Student One");
     expect(r1[2]).toBe(12.5);
     expect(r1[3]).toBe(13);
     expect(r1[4]).toBe("verified");
