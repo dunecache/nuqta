@@ -85,6 +85,7 @@ export default function StudentScreen({
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial poll fetch is intentional
     load();
     const id = setInterval(load, 8000);
     return () => clearInterval(id);

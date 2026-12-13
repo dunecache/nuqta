@@ -44,6 +44,7 @@ export default function TeacherScreen({
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch on mount is intentional
     loadBoot();
   }, [loadBoot]);
 
@@ -150,6 +151,7 @@ function Board({
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial poll fetch is intentional
     load();
     const id = setInterval(load, 5000);
     return () => clearInterval(id);

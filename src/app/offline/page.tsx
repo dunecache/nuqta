@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Offline() {
   return (
     <main style={{ maxWidth: 460, margin: "0 auto", padding: 24 }}>
@@ -7,9 +9,9 @@ export default function Offline() {
         <p className="sub" style={{ color: "var(--mute)" }}>
           Your queued scans will send when the connection returns.
         </p>
-        <a href="/" className="nq-btn primary" style={{ marginTop: 12, textDecoration: "none" }}>
+        <Link href="/" className="nq-btn primary" style={{ marginTop: 12, textDecoration: "none" }}>
           Back to Nuqta
-        </a>
+        </Link>
       </div>
     </main>
   );

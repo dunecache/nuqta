@@ -12,8 +12,16 @@ import TeacherScreen from "@/components/TeacherScreen";
 export default function NuqtaApp() {
   const { data: session, isPending } = useSession();
   const [lang, setLang] = useState<Lang>("fr");
-  const [online, setOnline] = useState(true);
-  const [queueCount, setQueueCount] = useState(0);
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
+  const [queueCount, setQueueCount] = useState(() => {
+    try {
+      return loadQueue().length;
+    } catch {
+      return 0;
+    }
+  });
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -21,10 +29,6 @@ export default function NuqtaApp() {
   }, [lang]);
 
   useEffect(() => {
-    try {
-      setQueueCount(loadQueue().length);
-    } catch {}
-    setOnline(navigator.onLine);
     const on = () => {
       setOnline(true);
       flushQueue().then((r) => setQueueCount(r.length));

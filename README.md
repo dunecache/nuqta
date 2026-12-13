@@ -31,7 +31,8 @@ class owner exists), create the class, then register student accounts.
 > Termux note: native binaries (esbuild) can fail under `LD_PRELOAD`.
 > Run them as `env -u LD_PRELOAD pnpm …`, and for `drizzle-kit` also set
 > `ESBUILD_BINARY_PATH` to the `@esbuild/android-arm64@0.25.12` binary in
-> `node_modules/.pnpm`. Not needed on Vercel/Linux.
+> `node_modules/.pnpm`. Turbopack is unsupported on android/arm64 — build
+> with `pnpm exec next build --webpack`. Not needed on Vercel/Linux.
 
 ## Environment variables
 
