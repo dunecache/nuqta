@@ -234,11 +234,11 @@ function Board({
     .reduce((x, s) => x + s.missing, 0);
 
   return (
-    <div style={{ maxWidth: 980, margin: "0 auto" }}>
+    <div>
       <TopBar lang={lang} setLang={setLang} who={user.name} onOut={signOut} />
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-[22px] font-extrabold">
+          <h1 className="font-display text-[22px] font-bold">
             {data.class.level} {data.class.name} · {data.class.groupName}
           </h1>
           <p className="text-[13px] text-[var(--mute)]">
@@ -246,17 +246,34 @@ function Board({
             <b className="tabular">{data.class.code}</b> · {data.students.length} students
           </p>
         </div>
-        <div className="flex gap-2">
-          <a className="nq-btn" href="/api/teacher/export" style={{ textDecoration: "none" }}>
-            📥 Download XLSX
-          </a>
-          <button className="nq-btn" onClick={() => void subscribeToPush()}>
-            🔔 Enable push
-          </button>
-          <button className="nq-btn primary" onClick={() => setShowNew(true)}>
-            + {t(lang, "newAssess")}
-          </button>
-        </div>
+        <button className="nq-btn" onClick={() => void subscribeToPush()}>
+          🔔 Enable push
+        </button>
+      </div>
+
+      <div className="nq-toolbar">
+        <button
+          className="nq-btn primary"
+          disabled={!totalPending}
+          onClick={() => setReviewId(data.pendingQueue[0]?.id)}
+        >
+          ✓ {t(lang, "review")} ({totalPending})
+        </button>
+        <button className="nq-btn" disabled={!totalMissing || nudging} onClick={nudge}>
+          🔔 {t(lang, "nudge")} ({totalMissing})
+        </button>
+        <button className="nq-btn" onClick={copyReminder}>
+          📋 {t(lang, "copyReminder")}
+        </button>
+        <a className="nq-btn" href="/api/teacher/export" style={{ textDecoration: "none" }}>
+          📥 Download XLSX
+        </a>
+        <button className="nq-btn" onClick={() => setShowNew(true)}>
+          + {t(lang, "newAssess")}
+        </button>
+        <span className="hidden text-[12px] text-[var(--mute)] md:inline">
+          Auto reminders after 2 and 5 days · absent students are skipped · backup: copy-paste text for the group chat.
+        </span>
       </div>
 
       {data.pendingEnrollments.length > 0 && (
@@ -308,7 +325,7 @@ function Board({
               {st.autoDue && st.missing > 0 && (
                 <span className="nq-chip p ms-2">⏰ {st.ageDays}d · auto-due</span>
               )}
-              <div className="text-[26px] font-extrabold tabular">
+              <div className="font-display text-[26px] font-bold tabular">
                 {st.done}/{st.expected}
               </div>
               <div className="text-[12px] text-[var(--mute)]">
@@ -321,25 +338,6 @@ function Board({
           );
         })}
       </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          className="nq-btn primary"
-          disabled={!totalPending}
-          onClick={() => setReviewId(data.pendingQueue[0]?.id)}
-        >
-          ✓ {t(lang, "review")} ({totalPending})
-        </button>
-        <button className="nq-btn" disabled={!totalMissing || nudging} onClick={nudge}>
-          🔔 {t(lang, "nudge")} ({totalMissing})
-        </button>
-        <button className="nq-btn" onClick={copyReminder}>
-          📋 {t(lang, "copyReminder")}
-        </button>
-      </div>
-      <p className="mt-1 text-[12px] text-[var(--mute)]">
-        Auto reminders after 2 and 5 days · absent students are skipped · backup: copy-paste text for the group chat.
-      </p>
 
       <h2 className="mb-2 mt-4 text-[16px] font-bold">
         {data.modules.find((m) => m.id === modTab)?.name} marks
@@ -440,9 +438,19 @@ function ModuleManager({ modules, onChanged }: { modules: Mod[]; onChanged: () =
     }
   };
 
+  const [open, setOpen] = useState(true);
   return (
     <div className="nq-card mt-3">
-      <b>Modules</b>
+      <button
+        className="nq-btn"
+        style={{ minHeight: 36, padding: "6px 10px" }}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <b>Modules</b> {open ? "▾" : "▸"}
+      </button>
+      {open && (
+        <>
       <p className="mt-1 text-[12px] text-[var(--mute)]">Create, rename, and set coefficients. Exam weight = % of the exam in the module average.</p>
       {modules.map((m) => (
         <ModuleRow key={`${m.id}-${m.name}-${m.coef}-${m.examWeight}`} mod={m} onChanged={onChanged} />
@@ -476,6 +484,8 @@ function ModuleManager({ modules, onChanged }: { modules: Mod[]; onChanged: () =
           {busy ? "…" : "+ Add module"}
         </button>
       </form>
+        </>
+      )}
     </div>
   );
 }
@@ -511,17 +521,23 @@ function ModuleRow({ mod, onChanged }: { mod: Mod; onChanged: () => void }) {
   };
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 border-t py-2" style={{ borderColor: "var(--line)" }}>
-      <input className="nq-input" style={{ width: 180 }} placeholder="Module name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Module name" />
-      <input className="nq-input" style={{ width: 150 }} placeholder="Arabic name" value={nameAr} onChange={(e) => setNameAr(e.target.value)} aria-label="Arabic name" />
-      <label className="text-[12px] text-[var(--mute)]">
-        coef{" "}
-        <input className="nq-input" style={{ width: 64 }} type="number" min={1} max={20} value={coef} onChange={(e) => setCoef(Number(e.target.value))} />
-      </label>
-      <label className="text-[12px] text-[var(--mute)]">
-        exam %{" "}
-        <input className="nq-input" style={{ width: 72 }} type="number" min={0} max={100} value={examWeight} onChange={(e) => setExamWeight(Number(e.target.value))} />
-      </label>
+    <div className="mt-2 flex flex-wrap items-end gap-2 border-t py-2" style={{ borderColor: "var(--line)" }}>
+      <div>
+        <label className="nq-field-label" htmlFor={`mod-${mod.id}-name`}>Module name</label>
+        <input id={`mod-${mod.id}-name`} className="nq-input" style={{ width: 180 }} placeholder="Module name" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div>
+        <label className="nq-field-label" htmlFor={`mod-${mod.id}-name-ar`}>Arabic name</label>
+        <input id={`mod-${mod.id}-name-ar`} className="nq-input" style={{ width: 150 }} placeholder="Arabic name" value={nameAr} onChange={(e) => setNameAr(e.target.value)} />
+      </div>
+      <div>
+        <label className="nq-field-label" htmlFor={`mod-${mod.id}-coef`}>Coefficient</label>
+        <input id={`mod-${mod.id}-coef`} className="nq-input" style={{ width: 84 }} type="number" min={1} max={20} value={coef} onChange={(e) => setCoef(Number(e.target.value))} />
+      </div>
+      <div>
+        <label className="nq-field-label" htmlFor={`mod-${mod.id}-exam`}>Exam weight %</label>
+        <input id={`mod-${mod.id}-exam`} className="nq-input" style={{ width: 92 }} type="number" min={0} max={100} value={examWeight} onChange={(e) => setExamWeight(Number(e.target.value))} />
+      </div>
       <button className="nq-btn" style={{ minHeight: 36 }} onClick={save}>
         Save
       </button>
@@ -686,24 +702,24 @@ function NewAssessModal({
       <div className="nq-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <h2 className="text-[18px] font-extrabold">+ New assessment</h2>
         <form onSubmit={create}>
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]">Module</label>
-          <select className="nq-select" value={mod} onChange={(e) => setMod(e.target.value)}>
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]" htmlFor="na-module">Module</label>
+          <select id="na-module" className="nq-select" value={mod} onChange={(e) => setMod(e.target.value)}>
             {modules.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
           </select>
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]">Type</label>
-          <select className="nq-select" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]" htmlFor="na-kind">Type</label>
+          <select id="na-kind" className="nq-select" value={kind} onChange={(e) => setKind(e.target.value)}>
             <option>TD</option>
             <option>Interro</option>
             <option>Exam</option>
           </select>
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]">Name</label>
-          <input className="nq-input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={24} />
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]">Out of</label>
-          <input className="nq-input" type="number" min={1} max={100} value={max} onChange={(e) => setMax(Number(e.target.value))} required />
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]" htmlFor="na-name">Name</label>
+          <input id="na-name" className="nq-input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={24} />
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]" htmlFor="na-max">Out of</label>
+          <input id="na-max" className="nq-input" type="number" min={1} max={100} value={max} onChange={(e) => setMax(Number(e.target.value))} required />
           <button className="nq-btn primary w-full" style={{ marginTop: 12 }} disabled={busy}>
             {busy ? "…" : "Create and notify class"}
           </button>
