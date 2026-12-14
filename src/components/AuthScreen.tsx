@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { signIn, signUp } from "@/lib/auth-client";
 import { t, type Lang } from "@/lib/i18n";
 import { TopBar, toast } from "@/components/bits";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export default function AuthScreen({
   lang,
@@ -58,81 +64,91 @@ export default function AuthScreen({
       <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">{t(lang, "tagline")}</h1>
       <p className="mt-1 text-[13px] text-[var(--text-muted)]">{t(lang, "sub")}</p>
 
-      <div className="nq-seg" role="tablist">
-        <button className={mode === "signup" ? "on" : ""} aria-pressed={mode === "signup"} onClick={() => setMode("signup")}>
-          {t(lang, "join")}
-        </button>
-        <button className={mode === "signin" ? "on" : ""} aria-pressed={mode === "signin"} onClick={() => setMode("signin")}>
-          {t(lang, "signin")}
-        </button>
-      </div>
+      <Tabs value={mode} onValueChange={(v) => setMode(v as "signin" | "signup")} className="mb-1.5 mt-4">
+        <TabsList className="flex h-auto w-full">
+          <TabsTrigger value="signup" className="min-h-11 flex-1">
+            {t(lang, "join")}
+          </TabsTrigger>
+          <TabsTrigger value="signin" className="min-h-11 flex-1">
+            {t(lang, "signin")}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
-      <form className="nq-card" onSubmit={submit}>
-        {mode === "signup" && (
-          <>
-            <div className="nq-seg" role="tablist" style={{ marginTop: 0 }}>
-              <button
-                type="button"
-                className={role === "student" ? "on" : ""}
-                aria-pressed={role === "student"}
-                onClick={() => setRole("student")}
-              >
-                🎒 {t(lang, "student")}
-              </button>
-              <button
-                type="button"
-                className={role === "teacher" ? "on" : ""}
-                aria-pressed={role === "teacher"}
-                disabled={teacherClosed}
-                onClick={() => setRole("teacher")}
-                title={teacherClosed ? "A teacher account already exists for this class" : ""}
-              >
-                🧑‍🏫 {t(lang, "teacher")}
-              </button>
-            </div>
-            {teacherClosed && role === "teacher" && (
-              <p className="mb-2 text-[13px] text-[var(--text-muted)]">
-                A teacher account already owns this class. Teacher registration is closed.
-              </p>
-            )}
-            <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="n">
-              {t(lang, "name")}
-            </label>
-            <input id="n" className="nq-input" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
-          </>
-        )}
-        <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="e">
-          {t(lang, "email")}
-        </label>
-        <input id="e" className="nq-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-        <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="p">
-          Password
-        </label>
-        <input
-          id="p"
-          className="nq-input"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={8}
-          autoComplete={mode === "signin" ? "current-password" : "new-password"}
-        />
-        <button className="nq-btn primary w-full" style={{ marginTop: 14 }} disabled={busy}>
-          {busy ? "…" : mode === "signin" ? t(lang, "signin") : t(lang, "join")}
-        </button>
+      <form onSubmit={submit}>
+        <Card>
+          <CardContent>
+            <FieldGroup>
+              {mode === "signup" && (
+                <>
+                  <ToggleGroup
+                    type="single"
+                    value={role}
+                    onValueChange={(v) => {
+                      if (v) setRole(v as "student" | "teacher");
+                    }}
+                    className="flex w-full rounded-2xl bg-muted p-1"
+                  >
+                    <ToggleGroupItem type="button" value="student" className="min-h-11 flex-1 rounded-xl">
+                      🎒 {t(lang, "student")}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      type="button"
+                      value="teacher"
+                      disabled={teacherClosed}
+                      title={teacherClosed ? "A teacher account already exists for this class" : ""}
+                      className="min-h-11 flex-1 rounded-xl"
+                    >
+                      🧑‍🏫 {t(lang, "teacher")}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                  {teacherClosed && role === "teacher" && (
+                    <p className="text-[13px] text-[var(--text-muted)]">
+                      A teacher account already owns this class. Teacher registration is closed.
+                    </p>
+                  )}
+                  <Field>
+                    <FieldLabel htmlFor="n">{t(lang, "name")}</FieldLabel>
+                    <Input id="n" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+                  </Field>
+                </>
+              )}
+              <Field>
+                <FieldLabel htmlFor="e">{t(lang, "email")}</FieldLabel>
+                <Input id="e" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="p">Password</FieldLabel>
+                <Input
+                  id="p"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                />
+              </Field>
+            </FieldGroup>
+            <Button type="submit" className="mt-4 w-full" disabled={busy}>
+              {busy ? "…" : mode === "signin" ? t(lang, "signin") : t(lang, "join")}
+            </Button>
+          </CardContent>
+        </Card>
       </form>
 
-      <div className="nq-card">
-        <b>📲 {lang === "ar" ? "تنبيهات iPhone" : lang === "fr" ? "Notifications iPhone" : "iPhone notifications"}</b>
-        <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-          {lang === "ar"
-            ? "على iOS ‏16.4+‎: شارك ← أضف إلى الشاشة الرئيسية، ثم افتح نقطة من الأيقونة وفعّل التنبيهات."
-            : lang === "fr"
-              ? "Sur iOS 16.4+ : Partager → Sur l'écran d'accueil, ouvrez Nuqta depuis l'icône, puis autorisez les notifications."
-              : "On iOS 16.4+: Share → Add to Home Screen, open Nuqta from the icon, then allow notifications."}
-        </p>
-      </div>
+      <Card className="mt-2.5">
+        <CardContent>
+          <b>📲 {lang === "ar" ? "تنبيهات iPhone" : lang === "fr" ? "Notifications iPhone" : "iPhone notifications"}</b>
+          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+            {lang === "ar"
+              ? "على iOS ‏16.4+‎: شارك ← أضف إلى الشاشة الرئيسية، ثم افتح نقطة من الأيقونة وفعّل التنبيهات."
+              : lang === "fr"
+                ? "Sur iOS 16.4+ : Partager → Sur l'écran d'accueil, ouvrez Nuqta depuis l'icône, puis autorisez les notifications."
+                : "On iOS 16.4+: Share → Add to Home Screen, open Nuqta from the icon, then allow notifications."}
+          </p>
+        </CardContent>
+      </Card>
       <p className="mt-2 text-center text-[12px] text-[var(--text-muted)]">PWA · offline queue · photo proof · FR / AR (RTL) / EN</p>
     </div>
   );
