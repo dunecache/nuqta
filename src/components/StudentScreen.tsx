@@ -7,6 +7,12 @@ import { isIOS, isStandalone } from "@/lib/outbox";
 import type { Assess, Cls, Mod, MySub, Notif, SessionUserInfo } from "@/lib/types";
 import SubmitWizard from "@/components/SubmitWizard";
 import { Chip, TopBar, toast } from "@/components/bits";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 
 interface Overview {
   class: Cls;
@@ -142,7 +148,12 @@ export default function StudentScreen({
 
   const who = `${user.name}${boot?.class ? ` · ${boot.class.level} ${boot.class.groupName}` : ""}`;
 
-  if (!boot) return <div className="nq-card mt-10 text-center">…</div>;
+  if (!boot)
+    return (
+      <Card className="mt-10 text-center">
+        <CardContent>…</CardContent>
+      </Card>
+    );
 
   const status = boot.myEnrollment?.approvalStatus;
 
@@ -150,10 +161,12 @@ export default function StudentScreen({
     return (
       <div>
         <TopBar lang={lang} setLang={setLang} who={who} onOut={signOut} />
-        <div className="nq-card mt-10 text-center">
-          <b>No class yet</b>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">Your teacher has not created the class yet. Check back soon.</p>
-        </div>
+        <Card className="mt-10 text-center">
+          <CardContent>
+            <b>No class yet</b>
+            <p className="mt-1 text-[13px] text-[var(--text-muted)]">Your teacher has not created the class yet. Check back soon.</p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -168,22 +181,25 @@ export default function StudentScreen({
             ? "Your last join request was declined. You can request again with the class code."
             : `Enter the class code from your teacher to request access to ${boot.class.name} · ${boot.class.level} ${boot.class.groupName}.`}
         </p>
-        <form className="nq-card mt-3" onSubmit={join}>
-          <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="jc">
-            {t(lang, "classCode")}
-          </label>
-          <input
-            id="jc"
-            className="nq-input tabular"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            required
-            style={{ letterSpacing: 1 }}
-            placeholder={boot.class.code}
-          />
-          <button className="nq-btn primary w-full" style={{ marginTop: 14 }} disabled={joining}>
-            {joining ? "…" : t(lang, "join")}
-          </button>
+        <form onSubmit={join} className="mt-3">
+          <Card>
+            <CardContent>
+              <Field>
+                <FieldLabel htmlFor="jc">{t(lang, "classCode")}</FieldLabel>
+                <Input
+                  id="jc"
+                  className="tabular tracking-[1px]"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  required
+                  placeholder={boot.class.code}
+                />
+              </Field>
+              <Button type="submit" className="mt-4 w-full" disabled={joining}>
+                {joining ? "…" : t(lang, "join")}
+              </Button>
+            </CardContent>
+          </Card>
         </form>
       </div>
     );
@@ -193,18 +209,25 @@ export default function StudentScreen({
     return (
       <div>
         <TopBar lang={lang} setLang={setLang} who={who} onOut={signOut} />
-        <div className="nq-card mt-10 text-center">
-          <div style={{ fontSize: 32 }}>⏳</div>
-          <b>Waiting for teacher approval</b>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-            Your teacher needs to approve your request to join {boot.class.code}. You&apos;ll get a notification here once approved.
-          </p>
-        </div>
+        <Card className="mt-10 text-center">
+          <CardContent>
+            <div className="text-[32px]">⏳</div>
+            <b>Waiting for teacher approval</b>
+            <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+              Your teacher needs to approve your request to join {boot.class.code}. You&apos;ll get a notification here once approved.
+            </p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
-  if (!data) return <div className="nq-card mt-10 text-center">…</div>;
+  if (!data)
+    return (
+      <Card className="mt-10 text-center">
+        <CardContent>…</CardContent>
+      </Card>
+    );
 
   return (
     <ApprovedStudent
@@ -252,9 +275,9 @@ function Simulator({
       <b className="text-[13px]">
         🧪 {m.name} · {t(lang, "simulator")}
       </b>
-      <label className="mt-1 block text-[12px] text-[var(--text-muted)]" htmlFor={`r-${m.id}`}>
+      <FieldLabel className="mt-1" htmlFor={`r-${m.id}`}>
         {t(lang, "drag")}
-      </label>
+      </FieldLabel>
       <input
         id={`r-${m.id}`}
         type="range"
@@ -366,13 +389,9 @@ function ApprovedStudent(p: {
               {todo.length}
             </span>
           </div>
-          <button
-            className="nq-btn primary w-full"
-            style={{ marginTop: 14 }}
-            onClick={() => p.setWizardFor(next.id)}
-          >
+          <Button type="button" className="mt-3.5 w-full" onClick={() => p.setWizardFor(next.id)}>
             📷 {t(lang, "scan")}
-          </button>
+          </Button>
           {p.queueCount > 0 && (
             <p className="mt-2 text-[13px] text-[var(--text-muted)]">⏳ {p.queueCount} queued — {t(lang, "offlineQueue")}</p>
           )}
@@ -392,26 +411,28 @@ function ApprovedStudent(p: {
       )}
 
       <div className="flex gap-2">
-        <button className="nq-btn flex-1" onClick={() => p.setShowInbox(true)}>
+        <Button type="button" variant="outline" className="flex-1" onClick={() => p.setShowInbox(true)}>
           🔔 {t(lang, "notifications")} ({data.notifications.length})
-        </button>
-        <button className="nq-btn flex-1" onClick={() => p.setShowInstall(true)}>
+        </Button>
+        <Button type="button" variant="outline" className="flex-1" onClick={() => p.setShowInstall(true)}>
           📲 {t(lang, "homescreen")}
           {isIOS() && !isStandalone() ? " •" : ""}
-        </button>
+        </Button>
       </div>
       <div className="mt-2 flex gap-2">
-        <button className="nq-btn flex-1" onClick={p.enablePush}>
+        <Button type="button" variant="outline" className="flex-1" onClick={p.enablePush}>
           🔔 Enable push
-        </button>
+        </Button>
       </div>
       </section>
 
       <aside className="student-rail">
-        <div className="nq-card" style={{ margin: 0, padding: "10px 14px" }}>
-          <span className="text-[12px] text-[var(--text-muted)]">{t(lang, "general")}</span>
-          <div className="font-display text-[30px] font-bold tabular lg:text-[40px]">{fmt(general)}</div>
-        </div>
+        <Card className="py-2.5">
+          <CardContent className="px-3.5">
+            <span className="text-[12px] text-[var(--text-muted)]">{t(lang, "general")}</span>
+            <div className="font-display text-[30px] font-bold tabular lg:text-[40px]">{fmt(general)}</div>
+          </CardContent>
+        </Card>
         {modCards
           .filter((c) => c.st.exam == null)
           .map((c) => (
@@ -429,49 +450,46 @@ function ApprovedStudent(p: {
       <main className="student-main">
       <h2 className="mb-2 mt-5 text-[16px] font-bold" style={{ marginTop: 0 }}>{t(lang, "modules")}</h2>
       {modCards.map(({ m, ass, st, shown, hint }) => (
-        <div key={m.id} className="nq-card">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <b>{m.name}</b> <span className="text-[13px] text-[var(--text-muted)]">{m.nameAr}</span>
-              <div className="text-[12px] text-[var(--text-muted)]">
-                {t(lang, "coef")} {m.coef} · {st.avg != null ? t(lang, "avg") : t(lang, "cc")}
+        <Card key={m.id} className="mb-2.5">
+          <CardContent>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <b>{m.name}</b> <span className="text-[13px] text-[var(--text-muted)]">{m.nameAr}</span>
+                <div className="text-[12px] text-[var(--text-muted)]">
+                  {t(lang, "coef")} {m.coef} · {st.avg != null ? t(lang, "avg") : t(lang, "cc")}
+                </div>
               </div>
+              <div className="font-display text-[30px] font-bold tabular">{fmt(shown)}</div>
             </div>
-            <div className="font-display text-[30px] font-bold tabular">{fmt(shown)}</div>
-          </div>
-          <div className="nq-bar pass">
-            <i style={{ width: `${Math.min(100, (shown || 0) * 5)}%` }} />
-          </div>
-          <p className="my-2 text-[13px] text-[var(--text-muted)]" dangerouslySetInnerHTML={{ __html: hint }} />
-          {ass.map((a) => {
-            const s = data.mySubs[a.id];
-            const status = s?.status ?? "missing";
-            const avg = data.averages[a.id];
-            return (
-              <div
-                key={a.id}
-                className="flex items-center justify-between gap-2 border-t py-[10px]"
-                style={{ borderColor: "var(--border)" }}
-              >
-                <span className="text-[14px]">
-                  {a.name}{" "}
-                  {s?.value != null ? <b className="tabular">{fmt(s.value)}</b> : ""}
-                  <span className="text-[var(--text-muted)]">/{Number(a.maxScore)}</span>
-                  {avg?.avg != null && (
-                    <span className="ms-2 text-[12px] text-[var(--text-muted)]">· class {fmt(avg.avg)}</span>
+            <div className="relative">
+              <Progress value={Math.min(100, (shown || 0) * 5)} className="mt-2.5" />
+              <span className="absolute top-2.5 left-1/2 h-2 w-0.5 bg-[var(--text)] opacity-70" aria-hidden="true" />
+            </div>
+            <p className="my-2 text-[13px] text-[var(--text-muted)]" dangerouslySetInnerHTML={{ __html: hint }} />
+            {ass.map((a) => {
+              const s = data.mySubs[a.id];
+              const status = s?.status ?? "missing";
+              const avg = data.averages[a.id];
+              return (
+                <div key={a.id} className="flex items-center justify-between gap-2 border-t border-[var(--border)] py-[10px]">
+                  <span className="text-[14px]">
+                    {a.name}{" "}
+                    {s?.value != null ? <b className="tabular">{fmt(s.value)}</b> : ""}
+                    <span className="text-[var(--text-muted)]">/{Number(a.maxScore)}</span>
+                    {avg?.avg != null && <span className="ms-2 text-[12px] text-[var(--text-muted)]">· class {fmt(avg.avg)}</span>}
+                  </span>
+                  {status === "missing" || status === "disputed" ? (
+                    <Button size="sm" variant="outline" type="button" onClick={() => p.setWizardFor(a.id)}>
+                      {t(lang, "add")}
+                    </Button>
+                  ) : (
+                    <Chip s={status} />
                   )}
-                </span>
-                {status === "missing" || status === "disputed" ? (
-                  <button className="nq-btn" style={{ minHeight: 36 }} onClick={() => p.setWizardFor(a.id)}>
-                    {t(lang, "add")}
-                  </button>
-                ) : (
-                  <Chip s={status} />
-                )}
-              </div>
-            );
-          })}
-        </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
       ))}
       <p className="mt-2 text-[13px] text-[var(--text-muted)]">{t(lang, "weighting")}</p>
       <p className="mt-1 text-[12px] text-[var(--text-muted)]">
@@ -526,30 +544,40 @@ function InboxModal({ notifs, onClose }: { notifs: Notif[]; onClose: () => void 
       }).catch(() => {});
   }, [notifs]);
   return (
-    <div className="nq-modal-back" onClick={onClose}>
-      <div className="nq-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <h2 className="text-[18px] font-extrabold">🔔 Notifications</h2>
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+    >
+      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+        <DialogTitle className="text-lg font-extrabold">🔔 Notifications</DialogTitle>
         {notifs.length === 0 && <p className="mt-2 text-[14px]">Nothing yet.</p>}
         {notifs.map((n) => (
-          <div key={n.id} className="border-t py-2" style={{ borderColor: "var(--border)" }}>
+          <div key={n.id} className="border-t border-[var(--border)] py-2">
             <b className="text-[14px]">{n.title}</b>
             <p className="text-[13px] text-[var(--text-muted)]">{n.body}</p>
           </div>
         ))}
-        <button className="nq-btn w-full" style={{ marginTop: 10 }} onClick={onClose}>
+        <Button variant="outline" type="button" className="mt-2.5 w-full" onClick={onClose}>
           Close
-        </button>
-      </div>
-    </div>
+        </Button>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function InstallModal({ lang, onClose }: { lang: Lang; onClose: () => void }) {
   const ios = isIOS();
   return (
-    <div className="nq-modal-back" onClick={onClose}>
-      <div className="nq-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <h2 className="text-[18px] font-extrabold">📲 {t(lang, "homescreen")}</h2>
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+    >
+      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+        <DialogTitle className="text-lg font-extrabold">📲 {t(lang, "homescreen")}</DialogTitle>
         {ios ? (
           <ol className="mt-2 list-decimal ps-5 text-[14px]">
             <li>Tap <b>Share</b> ⎙ in Safari.</li>
@@ -571,10 +599,10 @@ function InstallModal({ lang, onClose }: { lang: Lang; onClose: () => void }) {
               ? "Sans installation, l'iPhone ne reçoit pas les push. Un texte de rappel pour le groupe de classe est prévu en secours."
               : "Without installing, iPhone gets no push. A copy-paste reminder for the class group chat is the backup."}
         </p>
-        <button className="nq-btn primary w-full" style={{ marginTop: 10 }} onClick={onClose}>
+        <Button type="button" className="mt-2.5 w-full" onClick={onClose}>
           Got it
-        </button>
-      </div>
-    </div>
+        </Button>
+      </DialogContent>
+    </Dialog>
   );
 }
