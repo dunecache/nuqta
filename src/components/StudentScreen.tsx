@@ -355,7 +355,7 @@ function ApprovedStudent(p: {
         <div className="paper-slip">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="font-display text-[34px] font-bold leading-none tabular">
+              <div className="font-display text-[34px] font-bold leading-none tabular lg:text-[40px]">
                 {todo.length} {todo.length === 1 ? t(lang, "toSubmit1") : t(lang, "toSubmit")}
               </div>
               <p className="mt-1 text-[13px] text-[var(--text-muted)]">
@@ -410,7 +410,7 @@ function ApprovedStudent(p: {
       <aside className="student-rail">
         <div className="nq-card" style={{ margin: 0, padding: "10px 14px" }}>
           <span className="text-[12px] text-[var(--text-muted)]">{t(lang, "general")}</span>
-          <div className="font-display text-[30px] font-bold tabular">{fmt(general)}</div>
+          <div className="font-display text-[30px] font-bold tabular lg:text-[40px]">{fmt(general)}</div>
         </div>
         {modCards
           .filter((c) => c.st.exam == null)
