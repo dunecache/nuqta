@@ -303,7 +303,7 @@ function Board({
 
       <ModuleManager modules={data.modules} onChanged={load} />
 
-      <div className="nq-seg" style={{ flexWrap: "wrap" }}>
+      <div className="nq-seg" style={{ flexWrap: "nowrap", overflowX: "auto" }}>
         {data.modules.map((m) => (
           <button
             key={m.id}
@@ -316,7 +316,7 @@ function Board({
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 10 }}>
+      <div className="grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {modAssess.map((a) => {
           const st = data.stats.find((s) => s.id === a.id)!;
           return (
@@ -455,7 +455,7 @@ function ModuleManager({ modules, onChanged }: { modules: Mod[]; onChanged: () =
       {modules.map((m) => (
         <ModuleRow key={`${m.id}-${m.name}-${m.coef}-${m.examWeight}`} mod={m} onChanged={onChanged} />
       ))}
-      <form onSubmit={create} className="mt-3 grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))" }}>
+      <form onSubmit={create} className="mt-3 grid grid-cols-1 gap-2 min-[640px]:grid-cols-2 lg:grid-cols-5">
         <div>
           <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="mod-name" title="Name shown to students and on the board (e.g. Algorithms)">
             <span aria-hidden="true">📚</span> Module name

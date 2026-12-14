@@ -90,8 +90,11 @@ export default function NuqtaApp() {
 
   return (
     <main
-      className="mx-auto w-full max-w-[460px] px-4 pb-16 pt-4 md:max-w-[1100px]"
-      style={{ maxWidth: user ? undefined : 460 }}
+      className={`mx-auto w-full px-4 pb-16 pt-4 sm:px-6 ${
+        user
+          ? "max-w-[480px] sm:max-w-[720px] lg:max-w-[1180px] xl:max-w-[1280px]"
+          : "max-w-[480px]"
+      }`}
     >
       <div id="nq-toast" className="nq-toast" role="status" aria-live="polite" />
       {!online && (
