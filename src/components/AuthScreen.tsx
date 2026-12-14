@@ -53,10 +53,10 @@ export default function AuthScreen({
   };
 
   return (
-    <div>
+    <div className="ruled-bg" style={{ borderRadius: 18, padding: "10px 6px" }}>
       <TopBar lang={lang} setLang={setLang} who="" onOut={() => {}} />
       <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">{t(lang, "tagline")}</h1>
-      <p className="mt-1 text-[13px] text-[var(--mute)]">{t(lang, "sub")}</p>
+      <p className="mt-1 text-[13px] text-[var(--text-muted)]">{t(lang, "sub")}</p>
 
       <div className="nq-seg" role="tablist">
         <button className={mode === "signup" ? "on" : ""} aria-pressed={mode === "signup"} onClick={() => setMode("signup")}>
@@ -91,21 +91,21 @@ export default function AuthScreen({
               </button>
             </div>
             {teacherClosed && role === "teacher" && (
-              <p className="mb-2 text-[13px] text-[var(--mute)]">
+              <p className="mb-2 text-[13px] text-[var(--text-muted)]">
                 A teacher account already owns this class. Teacher registration is closed.
               </p>
             )}
-            <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="n">
+            <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="n">
               {t(lang, "name")}
             </label>
             <input id="n" className="nq-input" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
           </>
         )}
-        <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]" htmlFor="e">
+        <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="e">
           {t(lang, "email")}
         </label>
         <input id="e" className="nq-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-        <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]" htmlFor="p">
+        <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="p">
           Password
         </label>
         <input
@@ -125,7 +125,7 @@ export default function AuthScreen({
 
       <div className="nq-card">
         <b>📲 {lang === "ar" ? "تنبيهات iPhone" : lang === "fr" ? "Notifications iPhone" : "iPhone notifications"}</b>
-        <p className="mt-1 text-[13px] text-[var(--mute)]">
+        <p className="mt-1 text-[13px] text-[var(--text-muted)]">
           {lang === "ar"
             ? "على iOS ‏16.4+‎: شارك ← أضف إلى الشاشة الرئيسية، ثم افتح نقطة من الأيقونة وفعّل التنبيهات."
             : lang === "fr"
@@ -133,7 +133,7 @@ export default function AuthScreen({
               : "On iOS 16.4+: Share → Add to Home Screen, open Nuqta from the icon, then allow notifications."}
         </p>
       </div>
-      <p className="mt-2 text-center text-[12px] text-[var(--mute)]">PWA · offline queue · photo proof · FR / AR (RTL) / EN</p>
+      <p className="mt-2 text-center text-[12px] text-[var(--text-muted)]">PWA · offline queue · photo proof · FR / AR (RTL) / EN</p>
     </div>
   );
 }

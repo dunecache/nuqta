@@ -76,23 +76,23 @@ export default function TeacherScreen({
         <TopBar lang={lang} setLang={setLang} who={user.name} onOut={signOut} />
         <h1 className="text-[22px] font-extrabold">Create your class</h1>
         <form className="nq-card mt-3" onSubmit={create}>
-          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="cc">
+          <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="cc">
             Class code
           </label>
           <input id="cc" className="nq-input tabular" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required style={{ letterSpacing: 1 }} />
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]" htmlFor="cn">
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="cn">
             Class name
           </label>
           <input id="cn" className="nq-input" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Computer Science" />
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div>
-              <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="cl">
+              <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="cl">
                 Level
               </label>
               <input id="cl" className="nq-input" value={level} onChange={(e) => setLevel(e.target.value)} required />
             </div>
             <div>
-              <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="cg">
+              <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="cg">
                 Group
               </label>
               <input id="cg" className="nq-input" value={groupName} onChange={(e) => setGroupName(e.target.value)} required placeholder="G3" />
@@ -112,7 +112,7 @@ export default function TeacherScreen({
         <TopBar lang={lang} setLang={setLang} who={user.name} onOut={signOut} />
         <div className="nq-card mt-10 text-center">
           <b>Teacher registration is closed</b>
-          <p className="mt-1 text-[13px] text-[var(--mute)]">
+          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
             A class already exists and is owned by another teacher account.
           </p>
         </div>
@@ -234,29 +234,46 @@ function Board({
     .reduce((x, s) => x + s.missing, 0);
 
   return (
-    <div style={{ maxWidth: 980, margin: "0 auto" }}>
+    <div>
       <TopBar lang={lang} setLang={setLang} who={user.name} onOut={signOut} />
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-[22px] font-extrabold">
+          <h1 className="font-display text-[22px] font-bold">
             {data.class.level} {data.class.name} · {data.class.groupName}
           </h1>
-          <p className="text-[13px] text-[var(--mute)]">
-            <span style={{ color: "var(--v)" }}>●</span> Live · class code{" "}
+          <p className="text-[13px] text-[var(--text-muted)]">
+            <span style={{ color: "var(--verified)" }}>●</span> Live · class code{" "}
             <b className="tabular">{data.class.code}</b> · {data.students.length} students
           </p>
         </div>
-        <div className="flex gap-2">
-          <a className="nq-btn" href="/api/teacher/export" style={{ textDecoration: "none" }}>
-            📥 Download XLSX
-          </a>
-          <button className="nq-btn" onClick={() => void subscribeToPush()}>
-            🔔 Enable push
-          </button>
-          <button className="nq-btn primary" onClick={() => setShowNew(true)}>
-            + {t(lang, "newAssess")}
-          </button>
-        </div>
+        <button className="nq-btn" onClick={() => void subscribeToPush()}>
+          🔔 Enable push
+        </button>
+      </div>
+
+      <div className="nq-toolbar">
+        <button
+          className="nq-btn primary"
+          disabled={!totalPending}
+          onClick={() => setReviewId(data.pendingQueue[0]?.id)}
+        >
+          ✓ {t(lang, "review")} ({totalPending})
+        </button>
+        <button className="nq-btn" disabled={!totalMissing || nudging} onClick={nudge}>
+          🔔 {t(lang, "nudge")} ({totalMissing})
+        </button>
+        <button className="nq-btn" onClick={copyReminder}>
+          📋 {t(lang, "copyReminder")}
+        </button>
+        <a className="nq-btn" href="/api/teacher/export" style={{ textDecoration: "none" }}>
+          📥 Download XLSX
+        </a>
+        <button className="nq-btn" onClick={() => setShowNew(true)}>
+          + {t(lang, "newAssess")}
+        </button>
+        <span className="hidden text-[12px] text-[var(--text-muted)] md:inline">
+          Auto reminders after 2 and 5 days · absent students are skipped · backup: copy-paste text for the group chat.
+        </span>
       </div>
 
       {data.pendingEnrollments.length > 0 && (
@@ -266,10 +283,10 @@ function Board({
             <div
               key={e.id}
               className="flex items-center justify-between gap-2 border-t py-[10px]"
-              style={{ borderColor: "var(--line)" }}
+              style={{ borderColor: "var(--border)" }}
             >
               <span className="text-[14px]">
-                {e.name} <span className="text-[var(--mute)]">{e.email}</span>
+                {e.name} <span className="text-[var(--text-muted)]">{e.email}</span>
               </span>
               <span className="flex gap-2">
                 <button className="nq-btn primary" style={{ minHeight: 36 }} onClick={() => decideEnrollment(e.id, "approve")}>
@@ -304,14 +321,14 @@ function Board({
           const st = data.stats.find((s) => s.id === a.id)!;
           return (
             <div key={a.id} className="nq-card" style={{ margin: 0 }}>
-              <b>{a.name}</b> <span className="text-[13px] text-[var(--mute)]">/ {Number(a.maxScore)}</span>
+              <b>{a.name}</b> <span className="text-[13px] text-[var(--text-muted)]">/ {Number(a.maxScore)}</span>
               {st.autoDue && st.missing > 0 && (
                 <span className="nq-chip p ms-2">⏰ {st.ageDays}d · auto-due</span>
               )}
-              <div className="text-[26px] font-extrabold tabular">
+              <div className="font-display text-[26px] font-bold tabular">
                 {st.done}/{st.expected}
               </div>
-              <div className="text-[12px] text-[var(--mute)]">
+              <div className="text-[12px] text-[var(--text-muted)]">
                 {t(lang, "submitted")} · {t(lang, "verifiedAvg")} {fmt(st.avg)}
               </div>
               <div className="nq-bar">
@@ -321,25 +338,6 @@ function Board({
           );
         })}
       </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          className="nq-btn primary"
-          disabled={!totalPending}
-          onClick={() => setReviewId(data.pendingQueue[0]?.id)}
-        >
-          ✓ {t(lang, "review")} ({totalPending})
-        </button>
-        <button className="nq-btn" disabled={!totalMissing || nudging} onClick={nudge}>
-          🔔 {t(lang, "nudge")} ({totalMissing})
-        </button>
-        <button className="nq-btn" onClick={copyReminder}>
-          📋 {t(lang, "copyReminder")}
-        </button>
-      </div>
-      <p className="mt-1 text-[12px] text-[var(--mute)]">
-        Auto reminders after 2 and 5 days · absent students are skipped · backup: copy-paste text for the group chat.
-      </p>
 
       <h2 className="mb-2 mt-4 text-[16px] font-bold">
         {data.modules.find((m) => m.id === modTab)?.name} marks
@@ -379,7 +377,7 @@ function Board({
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[13px] text-[var(--mute)]">
+      <p className="mt-2 text-[13px] text-[var(--text-muted)]">
         ✓ verified · ◔ pending · ! missing · ✕ rejected · – absent. Tap a cell for proof.
       </p>
 
@@ -440,34 +438,44 @@ function ModuleManager({ modules, onChanged }: { modules: Mod[]; onChanged: () =
     }
   };
 
+  const [open, setOpen] = useState(true);
   return (
     <div className="nq-card mt-3">
-      <b>Modules</b>
-      <p className="mt-1 text-[12px] text-[var(--mute)]">Create, rename, and set coefficients. Exam weight = % of the exam in the module average.</p>
+      <button
+        className="nq-btn"
+        style={{ minHeight: 36, padding: "6px 10px" }}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <b>Modules</b> {open ? "▾" : "▸"}
+      </button>
+      {open && (
+        <>
+      <p className="mt-1 text-[12px] text-[var(--text-muted)]">Create, rename, and set coefficients. Exam weight = % of the exam in the module average.</p>
       {modules.map((m) => (
         <ModuleRow key={`${m.id}-${m.name}-${m.coef}-${m.examWeight}`} mod={m} onChanged={onChanged} />
       ))}
       <form onSubmit={create} className="mt-3 grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))" }}>
         <div>
-          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="mod-name" title="Name shown to students and on the board (e.g. Algorithms)">
+          <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="mod-name" title="Name shown to students and on the board (e.g. Algorithms)">
             <span aria-hidden="true">📚</span> Module name
           </label>
           <input id="mod-name" className="nq-input" placeholder="New module name" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div>
-          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="mod-name-ar" title="Optional Arabic translation shown next to the module name">
+          <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="mod-name-ar" title="Optional Arabic translation shown next to the module name">
             <span aria-hidden="true">ع</span> Arabic name (optional)
           </label>
           <input id="mod-name-ar" className="nq-input" placeholder="الاسم بالعربية (اختياري)" value={nameAr} onChange={(e) => setNameAr(e.target.value)} />
         </div>
         <div>
-          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="mod-coef" title="How much this module counts in the general average (e.g. 3)">
+          <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="mod-coef" title="How much this module counts in the general average (e.g. 3)">
             <span aria-hidden="true">⚖️</span> Coefficient
           </label>
           <input id="mod-coef" className="nq-input" type="number" min={1} max={20} value={coef} onChange={(e) => setCoef(Number(e.target.value))} />
         </div>
         <div>
-          <label className="mb-1 block text-[13px] text-[var(--mute)]" htmlFor="mod-exam-weight" title="Share of the exam in the module average; the rest is TD + interro (default 60%)">
+          <label className="mb-1 block text-[13px] text-[var(--text-muted)]" htmlFor="mod-exam-weight" title="Share of the exam in the module average; the rest is TD + interro (default 60%)">
             <span aria-hidden="true">🎯</span> Exam weight %
           </label>
           <input id="mod-exam-weight" className="nq-input" type="number" min={0} max={100} value={examWeight} onChange={(e) => setExamWeight(Number(e.target.value))} />
@@ -476,6 +484,8 @@ function ModuleManager({ modules, onChanged }: { modules: Mod[]; onChanged: () =
           {busy ? "…" : "+ Add module"}
         </button>
       </form>
+        </>
+      )}
     </div>
   );
 }
@@ -511,17 +521,23 @@ function ModuleRow({ mod, onChanged }: { mod: Mod; onChanged: () => void }) {
   };
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 border-t py-2" style={{ borderColor: "var(--line)" }}>
-      <input className="nq-input" style={{ width: 180 }} placeholder="Module name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Module name" />
-      <input className="nq-input" style={{ width: 150 }} placeholder="Arabic name" value={nameAr} onChange={(e) => setNameAr(e.target.value)} aria-label="Arabic name" />
-      <label className="text-[12px] text-[var(--mute)]">
-        coef{" "}
-        <input className="nq-input" style={{ width: 64 }} type="number" min={1} max={20} value={coef} onChange={(e) => setCoef(Number(e.target.value))} />
-      </label>
-      <label className="text-[12px] text-[var(--mute)]">
-        exam %{" "}
-        <input className="nq-input" style={{ width: 72 }} type="number" min={0} max={100} value={examWeight} onChange={(e) => setExamWeight(Number(e.target.value))} />
-      </label>
+    <div className="mt-2 flex flex-wrap items-end gap-2 border-t py-2" style={{ borderColor: "var(--border)" }}>
+      <div>
+        <label className="nq-field-label" htmlFor={`mod-${mod.id}-name`}>Module name</label>
+        <input id={`mod-${mod.id}-name`} className="nq-input" style={{ width: 180 }} placeholder="Module name" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div>
+        <label className="nq-field-label" htmlFor={`mod-${mod.id}-name-ar`}>Arabic name</label>
+        <input id={`mod-${mod.id}-name-ar`} className="nq-input" style={{ width: 150 }} placeholder="Arabic name" value={nameAr} onChange={(e) => setNameAr(e.target.value)} />
+      </div>
+      <div>
+        <label className="nq-field-label" htmlFor={`mod-${mod.id}-coef`}>Coefficient</label>
+        <input id={`mod-${mod.id}-coef`} className="nq-input" style={{ width: 84 }} type="number" min={1} max={20} value={coef} onChange={(e) => setCoef(Number(e.target.value))} />
+      </div>
+      <div>
+        <label className="nq-field-label" htmlFor={`mod-${mod.id}-exam`}>Exam weight %</label>
+        <input id={`mod-${mod.id}-exam`} className="nq-input" style={{ width: 92 }} type="number" min={0} max={100} value={examWeight} onChange={(e) => setExamWeight(Number(e.target.value))} />
+      </div>
       <button className="nq-btn" style={{ minHeight: 36 }} onClick={save}>
         Save
       </button>
@@ -580,7 +596,7 @@ function ReviewModal({
   return (
     <div className="nq-modal-back" onClick={onClose}>
       <div className="nq-modal" style={{ width: "min(560px,100%)" }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <p className="text-[13px] text-[var(--mute)]">
+        <p className="text-[13px] text-[var(--text-muted)]">
           {assess ? `${modules.find((m) => m.id === assess.moduleId)?.name} · ${assess.name}` : ""}{" "}
           {queue.length > 1 ? `· ${idx + 1}/${queue.length}` : ""}
         </p>
@@ -592,7 +608,7 @@ function ReviewModal({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo} alt={`Paper of ${studentName}`} className="w-full rounded-[14px]" style={{ maxHeight: "46vh", objectFit: "contain", background: "#111" }} />
           ) : (
-            <p className="text-[13px] text-[var(--mute)]">No photo attached.</p>
+            <p className="text-[13px] text-[var(--text-muted)]">No photo attached.</p>
           )}
         </div>
         {value != null && (
@@ -600,7 +616,7 @@ function ReviewModal({
             Student typed: <b className="text-[26px] tabular">{fmt(value)}</b> / {assess ? Number(assess.maxScore) : 20}
           </p>
         )}
-        {value == null && !photo && <p className="mt-2 text-[13px] text-[var(--mute)]">No paper submitted yet.</p>}
+        {value == null && !photo && <p className="mt-2 text-[13px] text-[var(--text-muted)]">No paper submitted yet.</p>}
         {value != null ? (
           <div className="mt-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <button className="nq-btn primary" onClick={() => onDecide(submissionId, "verify")}>
@@ -686,24 +702,24 @@ function NewAssessModal({
       <div className="nq-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <h2 className="text-[18px] font-extrabold">+ New assessment</h2>
         <form onSubmit={create}>
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]">Module</label>
-          <select className="nq-select" value={mod} onChange={(e) => setMod(e.target.value)}>
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="na-module">Module</label>
+          <select id="na-module" className="nq-select" value={mod} onChange={(e) => setMod(e.target.value)}>
             {modules.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
           </select>
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]">Type</label>
-          <select className="nq-select" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="na-kind">Type</label>
+          <select id="na-kind" className="nq-select" value={kind} onChange={(e) => setKind(e.target.value)}>
             <option>TD</option>
             <option>Interro</option>
             <option>Exam</option>
           </select>
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]">Name</label>
-          <input className="nq-input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={24} />
-          <label className="mb-1 mt-3 block text-[13px] text-[var(--mute)]">Out of</label>
-          <input className="nq-input" type="number" min={1} max={100} value={max} onChange={(e) => setMax(Number(e.target.value))} required />
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="na-name">Name</label>
+          <input id="na-name" className="nq-input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={24} />
+          <label className="mb-1 mt-3 block text-[13px] text-[var(--text-muted)]" htmlFor="na-max">Out of</label>
+          <input id="na-max" className="nq-input" type="number" min={1} max={100} value={max} onChange={(e) => setMax(Number(e.target.value))} required />
           <button className="nq-btn primary w-full" style={{ marginTop: 12 }} disabled={busy}>
             {busy ? "…" : "Create and notify class"}
           </button>

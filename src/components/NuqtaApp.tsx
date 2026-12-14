@@ -90,14 +90,14 @@ export default function NuqtaApp() {
 
   return (
     <main
-      className="mx-auto w-full max-w-[460px] px-4 pb-16 pt-4 md:max-w-[980px]"
+      className="mx-auto w-full max-w-[460px] px-4 pb-16 pt-4 md:max-w-[1100px]"
       style={{ maxWidth: user ? undefined : 460 }}
     >
       <div id="nq-toast" className="nq-toast" role="status" aria-live="polite" />
       {!online && (
         <div
           className="nq-card"
-          style={{ borderColor: "var(--p)", background: "var(--pb)", color: "var(--p)", fontWeight: 700 }}
+          style={{ borderColor: "var(--pending)", background: "var(--pending-bg)", color: "var(--pending)", fontWeight: 700 }}
         >
           ● Offline — scans are queued and will send automatically.
         </div>
