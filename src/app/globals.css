@@ -223,13 +223,17 @@ button { cursor: pointer; }
 .student-hero { grid-area: hero; min-width: 0; }
 .student-rail { grid-area: rail; min-width: 0; display: grid; gap: 10px; align-content: start; }
 .student-main { grid-area: main; min-width: 0; }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .student-grid {
     grid-template-columns: minmax(0, 1fr) 320px;
     grid-template-areas: "hero rail" "main rail";
     align-items: start;
   }
   .student-rail { position: sticky; top: 16px; }
+  body { font-size: 17px; }
+  .nq-table { min-width: 0; }
+  .nq-table th, .nq-table td { padding: 12px; font-size: 15px; }
+  .nq-toolbar { flex-wrap: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
