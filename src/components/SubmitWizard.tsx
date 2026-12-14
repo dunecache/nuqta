@@ -10,6 +10,9 @@ import {
   type QueuedSubmit,
 } from "@/lib/outbox";
 import { toast } from "@/components/bits";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 export default function SubmitWizard({
   lang,
@@ -101,8 +104,16 @@ export default function SubmitWizard({
   };
 
   return (
-    <div className="nq-modal-back" onClick={onClose}>
-      <div className="nq-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+    >
+      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+        <DialogTitle className="sr-only">
+          Submit mark — {moduleLabel} {assessment.name}, step {step} of 3
+        </DialogTitle>
         <p className="text-[13px] text-[var(--text-muted)]">
           Step {step} of 3 · {moduleLabel} {assessment.name}
         </p>
@@ -125,22 +136,17 @@ export default function SubmitWizard({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={img} alt="Scanned paper" className="mt-3 w-full rounded-[14px]" style={{ maxHeight: 220, objectFit: "contain", background: "var(--surface-track)" }} />
             )}
-            <button
-              className="nq-btn primary w-full"
-              style={{ marginTop: 10 }}
-              disabled={!img}
-              onClick={() => setStep(2)}
-            >
+            <Button type="button" className="mt-2.5 w-full" disabled={!img} onClick={() => setStep(2)}>
               {t(lang, "continue")}
-            </button>
+            </Button>
             {!img && (
               <p className="mt-2 text-[13px] text-[var(--text-muted)]">
                 🔒 {lang === "ar" ? "الصورة دليل إلزامي." : lang === "fr" ? "La photo est la preuve obligatoire." : "Photo proof is required."}
               </p>
             )}
-            <button className="nq-btn w-full" style={{ marginTop: 8 }} onClick={onClose}>
+            <Button type="button" variant="outline" className="mt-2 w-full" onClick={onClose}>
               {t(lang, "cancel")}
-            </button>
+            </Button>
           </>
         )}
         {step === 2 && (
@@ -152,25 +158,20 @@ export default function SubmitWizard({
               {val || "0"}
               <span className="text-[16px] font-semibold text-[var(--text-muted)]"> / {max}</span>
             </div>
-            {val && !ok && <p className="nq-chip m">Must be 0–{max}</p>}
+            {val && !ok && <Badge variant="missing">Must be 0–{max}</Badge>}
             <div className="nq-pad">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map((k) => (
-                <button key={k} className="nq-btn" onClick={() => key(k)}>
+                <Button key={k} type="button" variant="outline" onClick={() => key(k)}>
                   {k}
-                </button>
+                </Button>
               ))}
             </div>
-            <button
-              className="nq-btn primary w-full"
-              style={{ marginTop: 12 }}
-              disabled={!ok}
-              onClick={() => setStep(3)}
-            >
+            <Button type="button" className="mt-3 w-full" disabled={!ok} onClick={() => setStep(3)}>
               {t(lang, "continue")}
-            </button>
-            <button className="nq-btn w-full" style={{ marginTop: 8 }} onClick={() => setStep(1)}>
+            </Button>
+            <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => setStep(1)}>
               {t(lang, "back")}
-            </button>
+            </Button>
           </>
         )}
         {step === 3 && (
@@ -193,20 +194,15 @@ export default function SubmitWizard({
             <p className="text-[12px] text-[var(--text-muted)]">
               🔒 {lang === "ar" ? "الصورة دليل إلزامي." : lang === "fr" ? "La photo est la preuve obligatoire." : "Photo proof is required."}
             </p>
-            <button
-              className="nq-btn primary w-full"
-              style={{ marginTop: 10 }}
-              disabled={sending || !img}
-              onClick={send}
-            >
+            <Button type="button" className="mt-2.5 w-full" disabled={sending || !img} onClick={send}>
               {sending ? "…" : `✓ ${t(lang, "send")}`}
-            </button>
-            <button className="nq-btn w-full" style={{ marginTop: 8 }} onClick={() => setStep(2)}>
+            </Button>
+            <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => setStep(2)}>
               {t(lang, "back")}
-            </button>
+            </Button>
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
