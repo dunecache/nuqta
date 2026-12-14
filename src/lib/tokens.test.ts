@@ -35,3 +35,22 @@ describe("Ink & Paper token system", () => {
     expect(css).toContain("prefers-reduced-motion");
   });
 });
+
+describe("shadcn theme wiring", () => {
+  it("@theme inline aliases primary to the Ink & Paper accent", () => {
+    expect(css).toContain("@theme inline");
+    expect(css).toContain("--color-primary: var(--accent)");
+  });
+  it("Button and Input keep 44px (h-11) touch targets", () => {
+    const button = readFileSync(
+      path.join(process.cwd(), "src/components/ui/button.tsx"),
+      "utf8"
+    );
+    const input = readFileSync(
+      path.join(process.cwd(), "src/components/ui/input.tsx"),
+      "utf8"
+    );
+    expect(button).toContain("h-11");
+    expect(input).toContain("h-11");
+  });
+});
