@@ -5,6 +5,8 @@ import { signOut, useSession } from "@/lib/auth-client";
 import type { Lang } from "@/lib/i18n";
 import { flushQueue, loadQueue } from "@/lib/outbox";
 import type { SessionUserInfo } from "@/lib/types";
+import { Card, CardContent } from "@/components/ui/card";
+import { Toaster } from "@/components/ui/sonner";
 import AuthScreen from "@/components/AuthScreen";
 import StudentScreen from "@/components/StudentScreen";
 import TeacherScreen from "@/components/TeacherScreen";
@@ -96,17 +98,16 @@ export default function NuqtaApp() {
           : "max-w-[480px]"
       }`}
     >
-      <div id="nq-toast" className="nq-toast" role="status" aria-live="polite" />
+      <Toaster position="bottom-center" theme="system" toastOptions={{ duration: 2600 }} />
       {!online && (
-        <div
-          className="nq-card"
-          style={{ borderColor: "var(--pending)", background: "var(--pending-bg)", color: "var(--pending)", fontWeight: 700 }}
-        >
-          ● Offline — scans are queued and will send automatically.
-        </div>
+        <Card className="mb-2.5 border-[var(--pending)] bg-[var(--pending-bg)] text-[var(--pending)]">
+          <CardContent className="font-bold">● Offline — scans are queued and will send automatically.</CardContent>
+        </Card>
       )}
       {isPending || (session && !user) ? (
-        <div className="nq-card mt-10 text-center">…</div>
+        <Card className="mt-10 text-center">
+          <CardContent>…</CardContent>
+        </Card>
       ) : !user ? (
         <AuthScreen lang={lang} setLang={setLang} />
       ) : user.role === "teacher" ? (

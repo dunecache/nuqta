@@ -1,6 +1,10 @@
 "use client";
 
+import { toast as sonnerToast } from "sonner";
 import type { Lang } from "@/lib/i18n";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export const STATUS_META: Record<string, { icon: string; label: string }> = {
   verified: { icon: "✓", label: "Verified" },
@@ -11,12 +15,7 @@ export const STATUS_META: Record<string, { icon: string; label: string }> = {
 };
 
 export function toast(msg: string) {
-  const el = document.getElementById("nq-toast");
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add("show");
-  window.clearTimeout((toast as unknown as { _t: number })._t);
-  (toast as unknown as { _t: number })._t = window.setTimeout(() => el.classList.remove("show"), 2600);
+  sonnerToast(msg);
 }
 
 export function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -66,11 +65,12 @@ export async function subscribeToPush(): Promise<boolean> {
 
 export function Chip({ s }: { s: string }) {
   const m = STATUS_META[s] ?? STATUS_META.missing;
-  const cls = s === "verified" ? "v" : s === "pending" ? "p" : s === "absent" ? "a" : "d";
+  const variant =
+    s === "verified" ? "verified" : s === "pending" ? "pending" : s === "absent" ? "absent" : "missing";
   return (
-    <span className={`nq-chip ${cls}`}>
+    <Badge variant={variant} className="font-bold">
       {m.icon} {m.label}
-    </span>
+    </Badge>
   );
 }
 
@@ -92,23 +92,26 @@ export function TopBar({
         <span className="ms-2 text-[12px] font-semibold text-[var(--text-muted)]">نقطة</span>
       </span>
       <div className="flex items-center gap-2">
-        <div className="flex rounded-full p-[3px]" style={{ background: "var(--surface-track)" }}>
+        <ToggleGroup
+          type="single"
+          value={lang}
+          onValueChange={(v) => {
+            if (v) setLang(v as Lang);
+          }}
+          size="sm"
+          aria-label="Language"
+          className="rounded-full bg-muted p-[3px]"
+        >
           {(["fr", "ar", "en"] as Lang[]).map((l) => (
-            <button
-              key={l}
-              onClick={() => setLang(l)}
-              aria-pressed={lang === l}
-              className="rounded-full px-3 py-1 text-[12px] font-bold"
-              style={lang === l ? { background: "var(--surface)" } : { opacity: 0.7 }}
-            >
+            <ToggleGroupItem key={l} value={l} className="rounded-full px-2.5 text-[12px] font-bold">
               {l.toUpperCase()}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         <span className="hidden text-[13px] text-[var(--text-muted)] sm:inline">{who}</span>
-        <button className="nq-btn" style={{ minHeight: 36, padding: "6px 10px" }} onClick={onOut}>
+        <Button size="sm" variant="outline" onClick={onOut}>
           Sign out
-        </button>
+        </Button>
       </div>
     </header>
   );
